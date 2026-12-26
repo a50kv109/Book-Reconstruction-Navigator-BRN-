@@ -135,7 +135,7 @@ export async function startDesktopBackend({ resourcesDir, xdg }) {
 }
 
 export async function stopChildGracefully(child) {
-  if (!child || child.exitCode !== null) return;
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
   await new Promise((resolve) => {
     let settled = false;
     const done = () => {
@@ -152,7 +152,7 @@ export async function stopChildGracefully(child) {
     }
     setTimeout(() => {
       try {
-        if (child.exitCode === null) child.kill('SIGKILL');
+        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
       } catch {
         // ignore
       }

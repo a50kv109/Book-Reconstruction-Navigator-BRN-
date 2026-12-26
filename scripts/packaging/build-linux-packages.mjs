@@ -10,7 +10,15 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..', '..');
 
-const RUNTIME_SEEDS = ['dotenv', 'express', 'multer', 'pdfkit', 'pdfjs-dist'];
+const RUNTIME_SEEDS = [
+  'dotenv',
+  'express',
+  'multer',
+  'pdfkit',
+  'pdfjs-dist',
+  '@napi-rs/canvas',
+  '@napi-rs/canvas-linux-x64-gnu',
+];
 
 function collectProductionDependencies(nodeModulesDir, seeds) {
   const visited = new Set();
@@ -74,6 +82,14 @@ function stageCommonPayload(targetPayloadDir, runtimePackages) {
     path.join(targetPayloadDir, 'node_modules'),
     runtimePackages,
   );
+  const runtimeDir = path.join(targetPayloadDir, 'runtime');
+  fs.mkdirSync(runtimeDir, { recursive: true });
+  fs.copyFileSync(process.execPath, path.join(runtimeDir, 'node'), fs.constants.COPYFILE_FICLONE);
+  fs.chmodSync(path.join(runtimeDir, 'node'), 0o755);
+  const nodeLicense = path.join(path.dirname(process.execPath), '..', 'LICENSE');
+  if (fs.existsSync(nodeLicense)) {
+    fs.copyFileSync(nodeLicense, path.join(runtimeDir, 'NODE_LICENSE'));
+  }
   // Strip AI Studio local media attachments if vite copied them into dist/assets/aistudio
   fs.rmSync(path.join(targetPayloadDir, 'dist', 'assets', 'aistudio'), { recursive: true, force: true });
 }
@@ -85,6 +101,10 @@ function sha256File(filePath) {
 }
 
 function main() {
+  const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number);
+  if (nodeMajor < 22 || (nodeMajor === 22 && nodeMinor < 14)) {
+    throw new Error(`Packaging requires Node.js >=22.14.0; current runtime is ${process.versions.node}`);
+  }
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
   const debVersion = String(pkg.version || '0.1.0').replace(/[^0-9A-Za-z.+~-]/g, '-');
   const cleanVersion = '0.1.0';
@@ -96,16 +116,17 @@ function main() {
   generateDesktopIcons(path.join(ROOT_DIR, 'desktop', 'assets', 'icons'));
 
   console.log('2) Building production frontend (vite build)...');
-  execFileSync('npx', ['--yes', 'vite', 'build'], { cwd: ROOT_DIR, stdio: 'inherit' });
+  execFileSync(path.join(ROOT_DIR, 'node_modules', '.bin', 'vite'), ['build'], {
+    cwd: ROOT_DIR,
+    stdio: 'inherit',
+  });
 
   console.log('3) Bundling Express backend (dist-server/server.mjs)...');
   const distServerDir = path.join(ROOT_DIR, 'dist-server');
   fs.mkdirSync(distServerDir, { recursive: true });
   execFileSync(
-    'npx',
+    path.join(ROOT_DIR, 'node_modules', '.bin', 'esbuild'),
     [
-      '--yes',
-      'esbuild',
       'server.ts',
       '--bundle',
       '--platform=node',
@@ -130,7 +151,7 @@ function main() {
   const launcherSh = `#!/bin/sh
 set -e
 export BRN_RESOURCES_DIR="/usr/lib/book-reconstruction-navigator"
-exec node "/usr/lib/book-reconstruction-navigator/desktop/launcher/brn-desktop.mjs" "$@"
+exec "$BRN_RESOURCES_DIR/runtime/node" "$BRN_RESOURCES_DIR/desktop/launcher/brn-desktop.mjs" "$@"
 `;
   const binPath = path.join(usrBinDir, 'book-reconstruction-navigator');
   fs.writeFileSync(binPath, launcherSh, { mode: 0o755 });
@@ -180,9 +201,9 @@ exec node "/usr/lib/book-reconstruction-navigator/desktop/launcher/brn-desktop.m
     'Priority: optional',
     'Architecture: amd64',
     'Maintainer: Book Reconstruction Navigator Contributors <maintainers@example.org>',
-    'Depends: nodejs (>= 22.14.0), ghostscript',
+    'Depends: ghostscript',
     'Recommends: chromium | google-chrome-stable | brave-browser',
-    'Homepage: https://github.com/book-reconstruction-navigator/book-reconstruction-navigator',
+    'Homepage: https://github.com/a50kv109/Book-Reconstruction-Navigator-BRN-',
     'Description: Book Reconstruction Navigator (BRN) Desktop Workspace',
     ' Reconstruct structured digital books from PDFs with bidirectional',
     ' Original-to-Reader synchronization, SQLite FTS5 search, and portable',
@@ -245,7 +266,7 @@ set -e
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 export BRN_RESOURCES_DIR="$HERE/usr/lib/book-reconstruction-navigator"
 export PATH="$HERE/usr/bin:$PATH"
-exec node "$BRN_RESOURCES_DIR/desktop/launcher/brn-desktop.mjs" "$@"
+exec "$BRN_RESOURCES_DIR/runtime/node" "$BRN_RESOURCES_DIR/desktop/launcher/brn-desktop.mjs" "$@"
 `;
   fs.writeFileSync(path.join(appDir, 'AppRun'), appRun, { mode: 0o755 });
 

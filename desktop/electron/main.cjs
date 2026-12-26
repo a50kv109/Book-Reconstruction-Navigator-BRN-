@@ -65,14 +65,15 @@ function startBackendServer() {
       BRN_CACHE_DIR: xdg.cacheDir,
     };
 
-    // Electron 35+ embeds Node >= 22.14 (supports node:sqlite); allow system node override if needed
-    const useElectronAsNode = Number(process.versions.node.split('.')[0]) >= 22;
-    const execPath = useElectronAsNode ? process.execPath : 'node';
-    if (useElectronAsNode) {
-      env.ELECTRON_RUN_AS_NODE = '1';
-    } else {
-      delete env.ELECTRON_RUN_AS_NODE;
+    // Never fall back to a Node executable selected from PATH. Electron's
+    // embedded Node runtime must satisfy the backend's Node 22 API baseline.
+    const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number);
+    if (nodeMajor < 22 || (nodeMajor === 22 && nodeMinor < 14)) {
+      reject(new Error(`BRN requires an Electron runtime with Node.js >=22.14.0; found ${process.versions.node}.`));
+      return;
     }
+    const execPath = process.execPath;
+    env.ELECTRON_RUN_AS_NODE = '1';
 
     const child = spawn(execPath, [serverEntry], {
       cwd: resourcesDir,
@@ -151,7 +152,7 @@ async function stopBackendServer() {
     }
     setTimeout(() => {
       try {
-        if (!child.killed) child.kill('SIGKILL');
+        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
       } catch {
         // ignore
       }

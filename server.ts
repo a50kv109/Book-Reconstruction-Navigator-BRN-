@@ -45,6 +45,8 @@ import {
   querySearchDatabase,
 } from './src/lib/bpkg/searchIndexBuilder.ts';
 import { buildBookPackageArchive } from './src/lib/bpkg/bpkgBuilder.ts';
+import { rebuildExtractionFromPackageSource } from './src/lib/bpkg/readerRecovery.ts';
+import { buildProgressiveReconstructionReport, type ProgressiveReconstructionReport } from './src/lib/reconstruction/reconstructionReport.ts';
 import {
   unpackVerifiedBookPackage,
   verifyBookPackageBuffer,
@@ -200,6 +202,63 @@ function loadExtractionForBook(bookId: string): ExtractionDocument | null {
   }
 }
 
+function saveReconstructionReport(
+  extraction: ExtractionDocument,
+  readerDoc: ReaderDocument,
+): ProgressiveReconstructionReport {
+  const report = buildProgressiveReconstructionReport(extraction, readerDoc);
+  const reportPath = path.resolve(EXTRACTIONS_DIR, extraction.book_id, 'reconstruction-report.json');
+  if (!BOOK_ID_RE.test(extraction.book_id) || !isInsideDir(reportPath, EXTRACTIONS_DIR)) {
+    throw new Error('Недопустимый путь Reconstruction Report.');
+  }
+  const tempPath = `${reportPath}.tmp`;
+  fs.writeFileSync(tempPath, JSON.stringify(report, null, 2), 'utf8');
+  fs.renameSync(tempPath, reportPath);
+  return report;
+}
+
+async function restoreImportedExtraction(
+  unpacked: ReturnType<typeof unpackVerifiedBookPackage>,
+): Promise<{ status: 'restored' | 'incomplete'; reason?: string }> {
+  const bookId = unpacked.verification.book_id;
+  if (!bookId || !BOOK_ID_RE.test(bookId)) {
+    throw new Error('Verified BookPackage does not contain a valid book_id.');
+  }
+  const expectedSha = String(unpacked.manifest.source_pdf_sha256 ?? '').toLowerCase();
+  const existing = loadExtractionForBook(bookId);
+  if (existing) {
+    if (existing.book_id !== bookId || existing.source_sha256 !== expectedSha) {
+      throw new Error('Существующий extraction cache имеет другую идентичность; импорт не будет его перезаписывать.');
+    }
+    return { status: 'restored' };
+  }
+
+  if (!unpacked.sourcePdfBuffer) {
+    return {
+      status: 'incomplete',
+      reason: 'Пакет не содержит source.pdf, а M0.2 хранит только excerpts узлов; полный Reader не может быть восстановлен без потери текста.',
+    };
+  }
+
+  fs.mkdirSync(EXTRACTIONS_DIR, { recursive: true });
+  const finalDir = path.resolve(EXTRACTIONS_DIR, bookId);
+  if (!isInsideDir(finalDir, EXTRACTIONS_DIR) || fs.existsSync(finalDir)) {
+    throw new Error('Каталог extraction уже существует без проверяемого результата; импорт не будет его перезаписывать.');
+  }
+
+  const tempDir = path.resolve(EXTRACTIONS_DIR, `.import-${randomUUID()}`);
+  try {
+    const recovery = await rebuildExtractionFromPackageSource(unpacked, tempDir);
+    if (recovery.status !== 'restored' || !recovery.extraction) {
+      return { status: 'incomplete', reason: recovery.reason };
+    }
+    fs.renameSync(tempDir, finalDir);
+    return { status: 'restored' };
+  } finally {
+    if (fs.existsSync(tempDir)) fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
 async function getOrBuildReaderArtifacts(bookId: string): Promise<{
   extraction: ExtractionDocument;
   readerDoc: ReaderDocument;
@@ -231,6 +290,7 @@ async function getOrBuildReaderArtifacts(bookId: string): Promise<{
       ) {
         cached.source_available = Boolean(sourcePdfPath);
         cached.bpkg_available = bpkgAvailable;
+        saveReconstructionReport(extraction, cached);
         return { extraction, readerDoc: cached, searchDbPath };
       }
     } catch {
@@ -260,6 +320,7 @@ async function getOrBuildReaderArtifacts(bookId: string): Promise<{
     'utf8',
   );
   fs.writeFileSync(searchDbPath, dbBuffer);
+  saveReconstructionReport(extraction, readerDoc);
 
   return { extraction, readerDoc, searchDbPath };
 }
@@ -885,6 +946,10 @@ async function startServer() {
         renderPreviews: true,
         extractImages: true,
       });
+      saveReconstructionReport(
+        extraction,
+        buildReaderDocument(extraction, { sourceAvailable: true, bpkgAvailable: false }),
+      );
       res.status(201).json({ result: extraction });
     } catch (err) {
       console.error('PDF structural extraction failed:', err);
@@ -917,6 +982,10 @@ async function startServer() {
         renderPreviews: true,
         extractImages: true,
       });
+      saveReconstructionReport(
+        extraction,
+        buildReaderDocument(extraction, { sourceAvailable: true, bpkgAvailable: false }),
+      );
       res.status(201).json({ result: extraction });
     } catch (err) {
       console.error('Fixture extraction failed:', err);
@@ -945,6 +1014,26 @@ async function startServer() {
     } catch (err) {
       console.error('Reader build error:', err);
       res.status(500).json({ error: 'Не удалось построить читательское представление книги.' });
+    }
+  });
+
+  app.get('/api/reconstruction/:bookId/report', async (req: Request, res: Response) => {
+    const bookId = req.params.bookId;
+    if (!BOOK_ID_RE.test(bookId)) {
+      res.status(400).json({ error: 'Некорректный идентификатор book_id.' });
+      return;
+    }
+    try {
+      const artifacts = await getOrBuildReaderArtifacts(bookId);
+      if (!artifacts) {
+        res.status(404).json({ error: 'Для книги пока нет extraction result; Reconstruction Report не построен.' });
+        return;
+      }
+      const report = saveReconstructionReport(artifacts.extraction, artifacts.readerDoc);
+      res.json({ report });
+    } catch (err) {
+      console.error('Reconstruction report build error:', err);
+      res.status(500).json({ error: 'Не удалось построить Reconstruction Report.' });
     }
   });
 
@@ -1254,13 +1343,37 @@ async function startServer() {
           res.status(400).json({ error: 'Недопустимый путь сохранения пакета.' });
           return;
         }
-        fs.writeFileSync(pkgPath, file.buffer);
+        const incomingPackageSha = createHash('sha256').update(file.buffer).digest('hex');
+        if (fs.existsSync(pkgPath)) {
+          const existingPackageSha = createHash('sha256').update(fs.readFileSync(pkgPath)).digest('hex');
+          if (existingPackageSha !== incomingPackageSha) {
+            res.status(409).json({ error: 'Для этой книги уже сохранён другой BookPackage; существующий пакет не перезаписан.' });
+            return;
+          }
+        }
+
+        const srcOut = path.resolve(PACKAGES_DIR, `${bookId}.source.pdf`);
+        if (unpacked.sourcePdfBuffer && fs.existsSync(srcOut)) {
+          const existingSourceSha = createHash('sha256').update(fs.readFileSync(srcOut)).digest('hex');
+          const incomingSourceSha = createHash('sha256').update(unpacked.sourcePdfBuffer).digest('hex');
+          if (existingSourceSha !== incomingSourceSha) {
+            res.status(409).json({ error: 'Сохранённый оригинал PDF расходится с импортируемым пакетом; файл не перезаписан.' });
+            return;
+          }
+        }
+
+        // Reader requires extraction-result.json. Rebuild this private cache
+        // from the verified embedded original before committing package files.
+        const readerRestoration = await restoreImportedExtraction(unpacked);
+
+        if (!fs.existsSync(pkgPath)) fs.writeFileSync(pkgPath, file.buffer, { flag: 'wx' });
 
         // Save immutable source.pdf separately if embedded
         if (unpacked.sourcePdfBuffer) {
-          const srcOut = path.resolve(PACKAGES_DIR, `${bookId}.source.pdf`);
           if (isInsideDir(srcOut, PACKAGES_DIR)) {
-            fs.writeFileSync(srcOut, unpacked.sourcePdfBuffer);
+            if (!fs.existsSync(srcOut)) {
+              fs.writeFileSync(srcOut, unpacked.sourcePdfBuffer, { flag: 'wx' });
+            }
           }
         }
 
@@ -1301,11 +1414,16 @@ async function startServer() {
           JSON.stringify(metaSummary, null, 2),
           'utf8',
         );
+        const readerArtifacts = readerRestoration.status === 'restored'
+          ? await getOrBuildReaderArtifacts(bookId)
+          : null;
 
         res.status(201).json({
           package: metaSummary,
           verification: unpacked.verification,
           hasExtractionCache: Boolean(loadExtractionForBook(bookId)),
+          readerAvailable: Boolean(readerArtifacts),
+          readerRestoration,
         });
       } catch (verifyErr) {
         if (verifyErr instanceof ZipSecurityError) {

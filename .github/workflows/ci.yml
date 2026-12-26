@@ -8,7 +8,7 @@ on:
 
 jobs:
   verify:
-    name: Typecheck, Unit Tests & Build (Linux)
+    name: Typecheck, Unit Tests, Build & API Smoke (Linux)
     runs-on: ubuntu-latest
 
     steps:
@@ -18,13 +18,18 @@ jobs:
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.23.2"
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
 
       - name: Install Ghostscript
         run: sudo apt-get update && sudo apt-get install -y ghostscript
 
-      - name: Install npm dependencies
-        run: npm install
+      - name: Install lockfile-pinned dependencies
+        run: bun install --frozen-lockfile
 
       - name: TypeScript typecheck
         run: npm run lint
@@ -34,3 +39,9 @@ jobs:
 
       - name: Build production frontend bundle
         run: npm run build
+
+      - name: Build production server bundle
+        run: npm run build:server
+
+      - name: Run production API integration smoke
+        run: npm run integration:smoke

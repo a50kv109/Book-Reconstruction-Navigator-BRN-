@@ -6,8 +6,7 @@
 [![Status: Public Preview / Early Development](https://img.shields.io/badge/Status-Public%20Preview%20%2F%20Early%20Development-orange.svg)]()
 [![Tests: 50/50 Passing](https://img.shields.io/badge/Tests-50%2F50%20Passing-success.svg)]()
 
-> **🚀 Download BRN:** Зайдите в раздел [GitHub Releases](../../releases), чтобы скачать готовые пакеты приложения (версия **0.1.0-m1.4**).  
-> *⚠️ Внимание: физическая установка `.deb` на Linux Mint 22.3 Cinnamon пока ожидает проверки владельцем (статус: `NOT VERIFIED`). Вы можете скачать исходный код и запустить проект локально через `npm run dev`.*
+> **Исходный код BRN доступен сейчас** в этом [GitHub-репозитории](https://github.com/a50kv109/Book-Reconstruction-Navigator-BRN-) и как [ZIP-архив ветки main](https://github.com/a50kv109/Book-Reconstruction-Navigator-BRN-/archive/refs/heads/main.zip). Установочный пакет Linux планируется включить в первый GitHub Release после проверки приложения. **Физическая установка на Linux Mint 22.3 Cinnamon: `NOT VERIFIED`.**
 
 ---
 
@@ -45,7 +44,7 @@ Reader Representation (адаптивный текст, оглавление, FT
 | **Dual Representation & FTS5** | `VERIFIED` | Синхронизированный ридер, многоисточниковое TOC, SQLite FTS5 с морфологией (`ё→е`, `bm25`). |
 | **BookPackage Schema M0.2** | `IMPLEMENTED` | Замороженные JSON Schema, сборка и проверка `.bpkg` архивов (12 открытых замечаний в `SCHEMA_ISSUES.md`). |
 | **BRN UI Phase 1 & 2** | `VERIFIED` | Библиотека (`Library`), рабочая область (`Book Workspace`), боковое TOC, темы, сохранение позиции. |
-| **Linux Desktop Packaging** | `BUILT` / `TESTED` | Собраны `.deb` (15.4 МБ) и `AppDir`, лаунчер с loopback-токеном и XDG-изоляцией проверен smoke-тестом. |
+| **Linux Desktop Packaging** | `BUILT` / `TESTED` | Локально собран `.deb` (27.6 МБ) и `AppDir`; loopback launcher проверен smoke-тестом. Физическая установка отдельно не подтверждена. |
 | **Linux Mint Physical Install** | `NOT VERIFIED` | Физическая установка пакета на реальной Mint 22.3 ожидает проверки владельцем. |
 | **Agent Integration (AIA 0.1)** | `IMPLEMENTED` (Specs) | Комплект из 8 документов агентной архитектуры (CLI, REST API, MCP Server, паспорт поверхностей, APAE). |
 | **OCR Benchmark (M1.4-B)** | `PARTIAL` | Замерен baseline; внешние OCR-адаптеры (`OCRmyPDF`, `Docling`) в контейнере не тестировались (`NOT TESTED`). |
@@ -56,42 +55,40 @@ Reader Representation (адаптивный текст, оглавление, FT
 
 ### Системные требования:
 - **Node.js** `v22.14.0+` (со встроенным `node:sqlite`).
+- **Bun** `1.4.5` для установки строго зафиксированных зависимостей из `bun.lock` (`.nvmrc` закрепляет Node.js `22.23.2`).
 - **Ghostscript** (`gs`) в системном `PATH`.
 
 ### Установка и запуск:
 ```bash
 # 1. Клонирование репозитория
 git clone https://github.com/a50kv109/Book-Reconstruction-Navigator-BRN-.git
-cd book-reconstruction-navigator
+cd Book-Reconstruction-Navigator-BRN-
 
-# 2. Установка зависимостей (используется bun.lock / npm)
-npm install
+# 2. Установка зависимостей по bun.lock без изменения lock-файла
+bun install --frozen-lockfile
 
 # 3. Запуск сервера разработки (Express + Vite на http://localhost:3000)
-npm run dev
+bun run dev
 ```
 
 ### Команды проверки:
 ```bash
-npm test             # Запуск всех 50 модульных тестов (tsx --test)
-npm run bench:scale  # Бенчмарк масштабирования PDF до 50 МБ
-npm run lint         # Проверка типов TypeScript (tsc --noEmit)
-npm run pack:linux   # Сборка дистрибутивных пакетов (.deb и AppDir)
-npm run build        # Production-сборка Vite
+npm test               # Подготовка ignored fixture и запуск 50 модульных тестов
+npm run bench:scale    # Бенчмарк масштабирования PDF до 50 МБ
+npm run lint           # Проверка типов TypeScript (tsc --noEmit)
+npm run build          # Production-сборка Vite
+npm run build:server   # Production-сборка сервера
+npm run integration:smoke # Production API: PDF → Reader/FTS5 → BookPackage
+npm run pack:linux     # Сборка дистрибутивных пакетов (.deb и AppDir)
 ```
 
 ---
 
-## 📦 Установка готового приложения (Linux Releases)
+## 📦 Установочный пакет Linux
 
-1. Перейдите на страницу [GitHub Releases](../../releases).
-2. Скачайте свежий пакет `brn_0.1.0-m1.4_amd64.deb`.
-3. Установите через терминал или GDebi:
-   ```bash
-   sudo apt install ./brn_0.1.0-m1.4_amd64.deb
-   ```
-4. Запустите приложение из главного меню Cinnamon (**Офис → Book Reconstruction Navigator**).  
-   *Все пользовательские книги и настройки изолированы в `~/.local/share/brn/` и `~/.config/brn/`.*
+Готовый установочный пакет пока не опубликован. Linux-пакет планируется для первого проверенного [GitHub Release](https://github.com/a50kv109/Book-Reconstruction-Navigator-BRN-/releases) после проверки приложения на целевой системе. **Физическая установка на Linux Mint 22.3 Cinnamon не проверена (`NOT VERIFIED`).**
+
+До публикации пакета доступны исходный код в репозитории и [ZIP-архив ветки main](https://github.com/a50kv109/Book-Reconstruction-Navigator-BRN-/archive/refs/heads/main.zip); разработчики могут запустить проект по инструкциям выше.
 
 ---
 

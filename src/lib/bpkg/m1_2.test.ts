@@ -16,6 +16,7 @@ import {
 } from './searchIndexBuilder';
 import { buildBookPackageArchive } from './bpkgBuilder';
 import { unpackVerifiedBookPackage, verifyBookPackageBuffer } from './bpkgReader';
+import { rebuildExtractionFromPackageSource } from './readerRecovery';
 import { crc32, createSafeZipBuffer, readSafeZipBuffer, ZipSecurityError } from './safeZip';
 import { loadBookProject, saveBookProject } from '../project/bookProjectStore';
 
@@ -237,6 +238,60 @@ test('M1.2: BookPackage (.bpkg) builder produces valid M0.2 archive with untouch
   assert.equal('package-integrity.json' in filesMap, false);
   assert.equal('source.pdf' in filesMap, true);
   assert.equal('search.db' in filesMap, true);
+});
+
+test('M1.5 P0: imported full BookPackage rebuilds Reader extraction from embedded source without changing package identity', async () => {
+  const extraction = loadFixtureExtraction();
+  const pdfBuf = fs.readFileSync(FIXTURE_PDF_PATH);
+  const reader = buildReaderDocument(extraction);
+  const { archiveBuffer } = buildBookPackageArchive({
+    extraction,
+    readerDoc: reader,
+    sourcePdfBuffer: pdfBuf,
+    assetsDir: FIXTURE_ASSETS_DIR,
+    packageProfile: 'full',
+  });
+  const unpacked = unpackVerifiedBookPackage(archiveBuffer);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brn-import-reader-'));
+
+  try {
+    const recovery = await rebuildExtractionFromPackageSource(unpacked, tmpDir);
+    assert.equal(recovery.status, 'restored');
+    assert.ok(recovery.extraction);
+    assert.equal(recovery.extraction.book_id, unpacked.verification.book_id);
+    assert.equal(recovery.extraction.source_sha256, unpacked.manifest.source_pdf_sha256);
+    assert.equal(
+      createHash('sha256').update(unpacked.sourcePdfBuffer!).digest('hex'),
+      extraction.source_sha256,
+      'Imported original PDF bytes and SHA-256 must remain unchanged',
+    );
+
+    const restoredReader = buildReaderDocument(recovery.extraction, { sourceAvailable: true, bpkgAvailable: true });
+    assert.ok(restoredReader.blocks.length > 0, 'Reader must have content after import');
+    assert.deepEqual(
+      restoredReader.blocks.map((block) => block.node_id).sort(),
+      unpacked.nodes.map((node) => String(node.node_id)).sort(),
+      'Reader node identities must remain stable across package import recovery',
+    );
+    assert.ok(restoredReader.blocks.every((block) => block.anchor.page_index >= 0));
+    assert.equal(unpacked.verification.valid, true);
+    assert.equal(unpacked.verification.source_pdf_hash_matched, true);
+    assert.deepEqual(unpacked.relations, []);
+
+    const compact = buildBookPackageArchive({
+      extraction,
+      readerDoc: reader,
+      sourcePdfBuffer: pdfBuf,
+      packageProfile: 'compact',
+    });
+    const compactUnpacked = unpackVerifiedBookPackage(compact.archiveBuffer);
+    const incomplete = await rebuildExtractionFromPackageSource(compactUnpacked, path.join(tmpDir, 'compact'));
+    assert.equal(incomplete.status, 'incomplete');
+    assert.equal(incomplete.extraction, null);
+    assert.match(incomplete.reason ?? '', /no source\.pdf/i);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 
 test('M1.2 Security: rejects ZIP Slip, backslash traversal, duplicate entries, symlinks, zip bombs, and tampered hashes', () => {
