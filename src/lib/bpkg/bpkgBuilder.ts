@@ -195,15 +195,13 @@ export function buildBookPackageArchive(options: BuildBookPackageOptions): {
   }
 
   const createdAt = new Date().toISOString();
+  const detectedLanguages = extraction.summary.detected_languages.filter((l) => l !== 'und');
+  const primaryLanguage = detectedLanguages[0] ?? 'und';
   const manifest: Record<string, unknown> = {
     book_id: extraction.book_id,
     title: readerDoc.title || extraction.source_file_name,
-    language:
-      extraction.summary.detected_languages.find((l) => l !== 'und') ?? 'ru',
-    languages:
-      extraction.summary.detected_languages.filter((l) => l !== 'und').length > 0
-        ? extraction.summary.detected_languages.filter((l) => l !== 'und')
-        : ['ru'],
+    language: primaryLanguage,
+    languages: detectedLanguages.length > 0 ? detectedLanguages : ['und'],
     schema_version: '1.0.0',
     min_runtime_version: '1.0.0',
     package_profile: packageProfile,
@@ -240,7 +238,7 @@ export function buildBookPackageArchive(options: BuildBookPackageOptions): {
     const resolvedBase = path.resolve(assetsDir);
     const assetFiles = fs
       .readdirSync(resolvedBase)
-      .filter((f) => /^page_\d{3}_img_\d+\.png$/.test(f))
+      .filter((f) => /^page_\d{3,5}_img_\d+\.png$/.test(f))
       .sort();
     for (const fileName of assetFiles) {
       const fullPath = path.resolve(resolvedBase, fileName);
@@ -296,6 +294,12 @@ export function buildBookPackageArchive(options: BuildBookPackageOptions): {
 
   // Self-verify round-trip immediately
   const verifyResult = verifyBookPackageBuffer(archiveBuffer);
+  if (!verifyResult.valid) {
+    const firstVerifyErr = verifyResult.issues.find((i) => i.severity === 'error');
+    throw new Error(
+      `Собранный архив .bpkg не прошёл повторную самопроверку: ${firstVerifyErr?.code ?? 'VERIFY_FAILED'} — ${firstVerifyErr?.message ?? 'неизвестная ошибка'}`,
+    );
+  }
 
   const summary: BpkgBuildSummary = {
     book_id: extraction.book_id,
@@ -317,8 +321,8 @@ export function buildBookPackageArchive(options: BuildBookPackageOptions): {
     integrity_verified: verifyResult.integrity_passed && verifyResult.valid,
     schema_valid: verifyResult.schemas_valid,
     strict_schema_passed: verifyResult.strict_schemas_passed,
-    warning_count: validation.issues.filter((i) => i.severity === 'warning').length,
-    error_count: validation.issues.filter((i) => i.severity === 'error').length,
+    warning_count: verifyResult.issues.filter((i) => i.severity === 'warning').length,
+    error_count: verifyResult.issues.filter((i) => i.severity === 'error').length,
   };
 
   return { archiveBuffer, summary };

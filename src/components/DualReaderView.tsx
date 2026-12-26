@@ -218,6 +218,7 @@ export function DualReaderView({ requestedBookId, onOpenStructure }: DualReaderV
   const [searchHits, setSearchHits] = useState<BookSearchHit[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchExecuted, setSearchExecuted] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   // Reading position char_offset + original crop toggle state
   const [activeCharOffset, setActiveCharOffset] = useState<number>(0);
@@ -262,6 +263,7 @@ export function DualReaderView({ requestedBookId, onOpenStructure }: DualReaderV
     setShowVerifyPanel(false);
     setSearchHits([]);
     setSearchExecuted(false);
+    setSearchError(null);
     setPrefsSaveStatus('idle');
     try {
       const res = await fetch(`/api/reader/${encodeURIComponent(bookId)}`);
@@ -826,20 +828,28 @@ export function DualReaderView({ requestedBookId, onOpenStructure }: DualReaderV
     if (!q) {
       setSearchHits([]);
       setSearchExecuted(false);
+      setSearchError(null);
       return;
     }
     setSearchLoading(true);
     setSearchExecuted(true);
+    setSearchError(null);
     try {
       const typeParam = activeType ? `&node_type=${encodeURIComponent(activeType)}` : '';
       const res = await fetch(
         `/api/reader/${encodeURIComponent(readerDoc.book_id)}/search?q=${encodeURIComponent(q)}${typeParam}&limit=40`,
       );
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? `HTTP ${res.status}`);
+      }
       const data = (await res.json()) as { hits?: BookSearchHit[] };
       setSearchHits(data.hits ?? []);
-    } catch {
+    } catch (err) {
       setSearchHits([]);
+      setSearchError(
+        err instanceof Error ? `Ошибка поиска FTS5: ${err.message}` : 'Ошибка выполнения поиска FTS5.',
+      );
     } finally {
       setSearchLoading(false);
     }
@@ -977,6 +987,8 @@ export function DualReaderView({ requestedBookId, onOpenStructure }: DualReaderV
       const data = (await res.json().catch(() => ({}))) as {
         package?: BpkgBuildSummary;
         verification?: BpkgVerifyResult;
+        readerAvailable?: boolean;
+        readerRestoration?: { status?: 'restored' | 'incomplete'; reason?: string };
         error?: string;
       };
       if (!res.ok || !data.package) {
@@ -986,9 +998,15 @@ export function DualReaderView({ requestedBookId, onOpenStructure }: DualReaderV
         setVerifyResult(data.verification);
         setShowVerifyPanel(true);
       }
-      setActionMessage(`Пакет ${data.package.file_name} проверен и открыт.`);
       await refreshLists();
-      setSelectedBookId(data.package.book_id);
+      if (data.readerRestoration?.status === 'incomplete' || data.readerAvailable === false) {
+        setActionMessage(
+          `Пакет ${data.package.file_name} проверен и сохранён, но полный Reader недоступен: ${data.readerRestoration?.reason ?? 'отсутствует source.pdf.'}`,
+        );
+      } else {
+        setActionMessage(`Пакет ${data.package.file_name} проверен и открыт.`);
+        setSelectedBookId(data.package.book_id);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка импорта пакета .bpkg.');
     } finally {
@@ -1381,6 +1399,12 @@ export function DualReaderView({ requestedBookId, onOpenStructure }: DualReaderV
                     </svg>
                   )}
                 </div>
+              ) : readerDoc.source_available ? (
+                <iframe
+                  title={`Оригинал PDF, страница ${pageIndex + 1}`}
+                  src={`/api/reader/${encodeURIComponent(readerDoc.book_id)}/source.pdf#page=${pageIndex + 1}`}
+                  className="h-full min-h-[420px] w-full rounded border border-slate-200 bg-white"
+                />
               ) : (
                 <div className="flex h-full items-center justify-center rounded border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">
                   PNG-превью страницы {pageIndex + 1} недоступно.
@@ -1922,7 +1946,12 @@ export function DualReaderView({ requestedBookId, onOpenStructure }: DualReaderV
                     </div>
 
                     <div className="mt-4 space-y-2.5">
-                      {searchExecuted && !searchLoading && searchHits.length === 0 && (
+                      {searchError && (
+                        <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                          {searchError}
+                        </p>
+                      )}
+                      {searchExecuted && !searchLoading && !searchError && searchHits.length === 0 && (
                         <p className="text-xs text-slate-500">По запросу «{searchQuery}» совпадений не найдено.</p>
                       )}
                       {searchHits.map((hit) => (

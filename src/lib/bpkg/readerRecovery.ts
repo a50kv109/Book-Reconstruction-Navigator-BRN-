@@ -18,6 +18,7 @@ export interface ReaderRecoveryResult {
 export async function rebuildExtractionFromPackageSource(
   unpacked: UnpackedBookPackage,
   outputDir: string,
+  options?: { renderPreviews?: boolean; sourcePdfPath?: string },
 ): Promise<ReaderRecoveryResult> {
   if (!unpacked.sourcePdfBuffer) {
     return {
@@ -37,9 +38,10 @@ export async function rebuildExtractionFromPackageSource(
     // M0.2 does not store the original filesystem name. Use a safe ASCII
     // fallback because this value is also emitted in Content-Disposition.
     sourceFileName: `${unpacked.verification.book_id}.pdf`,
+    sourcePdfPath: options?.sourcePdfPath,
     outputDir,
     extractImages: true,
-    renderPreviews: false,
+    renderPreviews: Boolean(options?.renderPreviews && options?.sourcePdfPath),
   });
   if (
     extraction.book_id !== unpacked.verification.book_id ||

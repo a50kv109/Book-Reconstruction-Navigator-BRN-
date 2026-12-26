@@ -185,7 +185,11 @@ function createMainWindow(targetUrl) {
   // Security: disallow popups and external origin navigations inside app window
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event, navUrl) => {
-    if (!backendUrl || !navUrl.startsWith(backendUrl)) {
+    try {
+      if (!backendUrl || new URL(navUrl).origin !== new URL(backendUrl).origin) {
+        event.preventDefault();
+      }
+    } catch {
       event.preventDefault();
     }
   });
