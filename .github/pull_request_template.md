@@ -7,7 +7,7 @@ Summarize the change and its milestone/issue reference.
 
 ## Verification Checklist
 - [ ] `npm run lint` (`tsc --noEmit`) passes
-- [ ] `npm test` (`39/39` or updated suite) passes
+- [ ] `npm test` (`50/50` modular tests) passes
 - [ ] `npm run build` (`vite build`) passes
 - [ ] `schemas/bookpackage/*.schema.json` unchanged (unless approved M0.2.1/M2 PR)
 - [ ] `examples/fixtures/intro_mechanics_test_book.pdf` SHA-256 unchanged

@@ -61,7 +61,7 @@ Reader Representation (адаптивный текст, оглавление, FT
 ### Установка и запуск:
 ```bash
 # 1. Клонирование репозитория
-git clone https://github.com/book-reconstruction-navigator/book-reconstruction-navigator.git
+git clone https://github.com/a50kv109/Book-Reconstruction-Navigator-BRN-.git
 cd book-reconstruction-navigator
 
 # 2. Установка зависимостей (используется bun.lock / npm)
