@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Book Reconstruction Navigator">
+  <defs>
+    <linearGradient id="brn-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="brn-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="url(#brn-bg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="none" stroke="#334155" stroke-width="8"/>
+
+  <!-- Left page: Original PDF representation -->
+  <rect x="88" y="108" width="156" height="296" rx="18" fill="#f8fafc"/>
+  <rect x="110" y="140" width="96" height="16" rx="6" fill="#0f172a"/>
+  <rect x="110" y="176" width="112" height="12" rx="5" fill="#94a3b8"/>
+  <rect x="110" y="200" width="104" height="12" rx="5" fill="#94a3b8"/>
+  <!-- Highlighted bbox on original PDF -->
+  <rect x="104" y="232" width="124" height="64" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="6"/>
+  <rect x="116" y="250" width="98" height="10" rx="4" fill="#1d4ed8"/>
+  <rect x="116" y="268" width="76" height="10" rx="4" fill="#3b82f6"/>
+  <rect x="110" y="320" width="112" height="12" rx="5" fill="#94a3b8"/>
+  <rect x="110" y="344" width="88" height="12" rx="5" fill="#94a3b8"/>
+
+  <!-- Right page: Reader representation -->
+  <rect x="268" y="108" width="156" height="296" rx="18" fill="#ffffff"/>
+  <rect x="290" y="140" width="108" height="16" rx="6" fill="#0f172a"/>
+  <rect x="290" y="178" width="112" height="10" rx="4" fill="#475569"/>
+  <rect x="290" y="198" width="112" height="10" rx="4" fill="#475569"/>
+  <rect x="290" y="218" width="90" height="10" rx="4" fill="#475569"/>
+  <!-- Synced Reader block -->
+  <rect x="284" y="246" width="124" height="44" rx="10" fill="#eff6ff" stroke="#38bdf8" stroke-width="5"/>
+  <rect x="296" y="263" width="96" height="10" rx="4" fill="#0284c7"/>
+  <rect x="290" y="314" width="112" height="10" rx="4" fill="#475569"/>
+  <rect x="290" y="334" width="100" height="10" rx="4" fill="#475569"/>
+  <rect x="290" y="354" width="84" height="10" rx="4" fill="#475569"/>
+
+  <!-- Bidirectional sync badge across spine -->
+  <circle cx="256" cy="264" r="28" fill="url(#brn-accent)" stroke="#0f172a" stroke-width="6"/>
+  <path d="M243 257h26m0 0-7-7m7 7-7 7m3 7h-26m0 0 7-7m-7 7 7 7" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

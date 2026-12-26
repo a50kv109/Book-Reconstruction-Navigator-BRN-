@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BOOK-TO-APP — Макет 04: Диагностика</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --surface-subtle: #f8f9fb;
+      --border: #dfe3e8;
+      --border-soft: #ebeef2;
+      --text: #161b22;
+      --text-muted: #525d6b;
+      --text-subtle: #748090;
+      --accent: #1e40af;
+      --accent-soft: #eff4ff;
+      --ok: #1b6541;
+      --warn: #9a5200;
+      --font-ui: "Manrope", "IBM Plex Sans", "Noto Sans", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1440px; height: 900px; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-ui); -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      display: grid; grid-template-rows: 48px 1fr; grid-template-columns: 224px 1fr;
+      height: 100vh; width: 100vw;
+    }
+    header {
+      grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 18px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; }
+    .brand-mark { width: 24px; height: 24px; border-radius: 6px; background: #161b22; color: #fff; display: grid; place-items: center; font-size: 12px; }
+    .crumb { font-size: 13px; color: var(--text-muted); margin-left: 16px; }
+    .crumb strong { color: var(--text); }
+    .btn { height: 32px; padding: 0 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; font-family: inherit; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+    aside {
+      background: var(--surface-subtle); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 14px 10px 12px; gap: 20px;
+    }
+    .nav-group-label { padding: 0 10px 6px; font-size: 11px; font-weight: 600; color: var(--text-subtle); }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; border-radius: 7px; border: 0; background: transparent;
+      font-size: 13px; font-weight: 500; color: var(--text-muted); font-family: inherit;
+    }
+    .nav-item .lhs { display: flex; align-items: center; gap: 9px; }
+    .nav-item svg { width: 15px; height: 15px; opacity: 0.85; }
+    .nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .aside-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-soft); display: flex; flex-direction: column; gap: 2px; }
+
+    main { padding: 24px 30px 18px; display: flex; flex-direction: column; gap: 20px; overflow: hidden; }
+    .head { display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    .head h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .head .sub { font-size: 12.5px; color: var(--text-muted); margin-top: 4px; }
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+    .tab { padding: 9px 14px; font-size: 13px; font-weight: 500; color: var(--text-muted); border: 0; background: transparent; border-bottom: 2px solid transparent; font-family: inherit; }
+    .tab.active { color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; flex: 1; min-height: 0; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .panel h2 { font-size: 14.5px; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th { text-align: left; font-size: 11px; color: var(--text-subtle); font-weight: 600; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    td { padding: 9px 0; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: 0; }
+    .mono { font-family: var(--font-mono); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+    .ok { color: var(--ok); font-weight: 600; }
+    .warn { color: var(--warn); font-weight: 600; }
+    .muted { color: var(--text-muted); }
+    .log-box {
+      font-family: var(--font-mono); font-size: 11.5px; line-height: 1.65;
+      background: #171c24; color: #cbd5e1;
+      border-radius: 8px; padding: 14px 16px; flex: 1; overflow: hidden;
+    }
+    .log-box .t { color: #64748b; }
+    .log-box .g { color: #86efac; }
+    .log-box .a { color: #fcd34d; }
+    .mockup-note {
+      margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-subtle);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div style="display:flex;align-items:center;">
+        <div class="brand"><div class="brand-mark">B</div><span>BOOK-TO-APP</span></div>
+        <span class="crumb">/ &nbsp;<strong>Диагностика и инструменты разработчика</strong></span>
+      </div>
+      <button class="btn">Обновить состояние</button>
+    </header>
+
+    <aside>
+      <div>
+        <div class="nav-group-label">Библиотека</div>
+        <div class="nav-list">
+          <button class="nav-item"><span class="lhs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Все книги</span></button>
+          <button class="nav-item"><span class="lhs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>Недавние</span></button>
+        </div>
+      </div>
+      <div class="aside-footer">
+        <div class="nav-group-label">Инструменты</div>
+        <button class="nav-item"><span class="lhs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="19" cy="12" r="2"/></svg>Обработка книг</span></button>
+        <button class="nav-item active"><span class="lhs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Диагностика</span></button>
+      </div>
+    </aside>
+
+    <main>
+      <div class="head">
+        <div>
+          <h1>Диагностика</h1>
+          <div class="sub">Служебный раздел: вынесен с главного экрана, чтобы не перегружать библиотеку книг.</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active">Система и компоненты</button>
+        <button class="tab">Схемы M0.2 (6)</button>
+        <button class="tab">Документация docs/</button>
+        <button class="tab">Бэклог и аудит</button>
+        <button class="tab">Журналы</button>
+      </div>
+
+      <div class="grid">
+        <section class="panel">
+          <h2>Среда и подсистемы</h2>
+          <table>
+            <thead>
+              <tr><th>Компонент</th><th>Версия / путь</th><th>Состояние</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Локальный сервер</td><td class="mono">Express + Vite · :3000</td><td class="ok">Работает</td></tr>
+              <tr><td>Среда выполнения</td><td class="mono">Node.js v22.24.0</td><td class="ok">Готово</td></tr>
+              <tr><td>Рендеринг PDF</td><td class="mono">Ghostscript 9.55.0</td><td class="ok">Доступен</td></tr>
+              <tr><td>Поисковый индекс</td><td class="mono">SQLite FTS5 (unicode61)</td><td class="ok">Схема 1.1.0</td></tr>
+              <tr><td>Кэш читателя</td><td class="mono">storage/reader-cache/</td><td class="ok">Формат 1.4.0</td></tr>
+              <tr><td>Внешний AI</td><td class="mono">FACTORY_EXTERNAL_AI_ENABLED</td><td class="muted">Выключен</td></tr>
+              <tr><td>OCRmyPDF / Tesseract</td><td class="mono">Не обнаружены в PATH</td><td class="warn">NOT TESTED</td></tr>
+              <tr><td>Docling (CPU-only)</td><td class="mono">Нет python3-venv / pip</td><td class="warn">NOT TESTED</td></tr>
+              <tr><td>Схемы BookPackage</td><td class="mono">schemas/bookpackage/ (6)</td><td class="muted">12 замечаний M0.2.1</td></tr>
+            </tbody>
+          </table>
+
+          <h2 style="margin-top:8px;">Исходные архивы (инвентаризация)</h2>
+          <p class="muted" style="font-size:12.5px;line-height:1.5;">
+            5 исторических ZIP-репозиториев (<span class="mono">BOOK-NAV</span>, <span class="mono">v5</span>, <span class="mono">V6</span>, <span class="mono">FINAL-RELEASE-2</span>, <span class="mono">Document-Navigator-Classic-v2</span>) отсутствуют в рабочем пространстве; отражено в <span class="mono">docs/07_HISTORY/SOURCE_MATERIALS.md</span>.
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2>Журнал проверок (снимок M1.4)</h2>
+          <div class="log-box">
+            <div><span class="t">[09:41:50]</span> <span class="g">OK</span> GET /api/reader/book_15d6c47d88431813/source.pdf → 206 (1024 B)</div>
+            <div><span class="t">[09:41:50]</span> <span class="g">OK</span> GET /api/reader/../../etc/passwd/source.pdf → 400 blocked</div>
+            <div><span class="t">[09:41:51]</span> <span class="a">WARN</span> coverage page_index=5 → corrupted_text_layer (5 × \u0000)</div>
+            <div><span class="t">[09:41:51]</span> <span class="g">OK</span> POST /api/jobs/.../run chunkSize=12 → paused (12/24)</div>
+            <div><span class="t">[09:41:51]</span> <span class="g">OK</span> POST /api/jobs/.../run resume → completed (24/24)</div>
+            <div><span class="t">[09:41:52]</span> <span class="g">OK</span> POST /api/bpkg/verify → valid=true, schemas=M0.2, issues=0</div>
+            <div><span class="t">[09:42:38]</span> <span class="g">OK</span> python3 sqlite3 search.db → 237 docs, bm25 OK</div>
+            <div><span class="t">[09:44:22]</span> <span class="g">OK</span> browser console → Errors: 0, Warnings: 0</div>
+          </div>
+          <p class="muted" style="font-size:12px;">
+            Временные каталоги и файлы аудита вынесены в отдельные вкладки («Схемы M0.2», «Документация docs/», «Бэклог и аудит»).
+          </p>
+        </section>
+      </div>
+
+      <div class="mockup-note">
+        <span><strong>Макет UI/UX 04 · Diagnostics</strong> — вся инженерная информация изолирована от пользовательской библиотеки.</span>
+        <span>Фактические значения среды контейнера M1.4.</span>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

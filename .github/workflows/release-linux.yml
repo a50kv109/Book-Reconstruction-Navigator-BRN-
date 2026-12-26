@@ -1,0 +1,90 @@
+name: BRN Linux Desktop Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Version override (optional, defaults to tag without v)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-release:
+    name: Build & Package Linux Desktop (.deb + .AppImage)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Linux packaging & runtime prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ghostscript \
+            dpkg \
+            fakeroot \
+            libfuse2t64 \
+            desktop-file-utils \
+            wget
+
+      - name: Install npm dependencies
+        run: npm install
+
+      - name: Run TypeScript lint & unit tests
+        run: |
+          npm run lint
+          npm test
+
+      - name: Build production frontend, server bundle, and DEB / AppDir
+        run: npm run pack:linux
+
+      - name: Verify DEB metadata and desktop smoke test
+        run: |
+          dpkg-deb -I dist-packages/brn_*.deb
+          npm run desktop:smoke
+
+      - name: Build self-contained Electron DEB & AppImage (when ELECTRON_PACK=1)
+        if: ${{ vars.BRN_ENABLE_ELECTRON_BUILDER == 'true' }}
+        run: |
+          npm install --no-save electron electron-builder
+          npx electron-builder --config desktop/electron-builder.yml --linux deb AppImage --x64 --publish never
+
+      - name: Finalize AppImage from AppDir via appimagetool
+        run: |
+          APPDIR=$(ls -d dist-packages/*.AppDir | head -n 1)
+          VERSION_TAG="${GITHUB_REF_NAME#v}"
+          VERSION_TAG="${VERSION_TAG:-0.1.0}"
+          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -O /tmp/appimagetool
+          chmod +x /tmp/appimagetool
+          ARCH=x86_64 /tmp/appimagetool --appimage-extract-and-run "$APPDIR" "dist-packages/BRN-${VERSION_TAG}-x86_64.AppImage"
+          chmod +x "dist-packages/BRN-${VERSION_TAG}-x86_64.AppImage"
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd dist-packages
+          sha256sum *.deb *.AppImage > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create Draft GitHub Release (never auto-published without owner approval)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          prerelease: true
+          generate_release_notes: true
+          files: |
+            dist-packages/*.deb
+            dist-packages/*.AppImage
+            dist-packages/SHA256SUMS.txt

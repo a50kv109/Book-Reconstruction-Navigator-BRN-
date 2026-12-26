@@ -1,0 +1,67 @@
+appId: org.brn.BookReconstructionNavigator
+productName: Book Reconstruction Navigator
+executableName: book-reconstruction-navigator
+copyright: Copyright © 2026 Book Reconstruction Navigator Contributors (Apache-2.0)
+directories:
+  output: dist-packages
+  buildResources: desktop/assets
+files:
+  - from: desktop/electron
+    to: .
+    filter:
+      - "**/*"
+extraResources:
+  - from: dist
+    to: app-payload/dist
+  - from: dist-server
+    to: app-payload/dist-server
+  - from: schemas
+    to: app-payload/schemas
+  - from: docs
+    to: app-payload/docs
+  - from: examples/fixtures
+    to: app-payload/examples/fixtures
+  - from: desktop/assets
+    to: app-payload/desktop/assets
+  - from: node_modules
+    to: app-payload/node_modules
+  - from: LICENSE
+    to: app-payload/LICENSE
+  - from: THIRD_PARTY_NOTICES.md
+    to: app-payload/THIRD_PARTY_NOTICES.md
+fileAssociations:
+  - ext: bpkg
+    name: BookPackage
+    description: BRN Portable BookPackage Archive
+    mimeType: application/x-brn-bookpackage
+linux:
+  category: Office;Education;Viewer;
+  icon: desktop/assets/icons
+  maintainer: BRN Maintainers <maintainers@example.org>
+  vendor: Book Reconstruction Navigator
+  synopsis: Structured PDF book reconstruction and Dual Representation reader
+  desktop:
+    entry:
+      Name: Book Reconstruction Navigator
+      GenericName: PDF Book Reconstruction & Dual Reader
+      StartupWMClass: book-reconstruction-navigator
+  target:
+    - target: deb
+      arch:
+        - x64
+    - target: AppImage
+      arch:
+        - x64
+deb:
+  packageName: book-reconstruction-navigator
+  depends:
+    - ghostscript
+    - libgtk-3-0
+    - libnss3
+    - libnotify4
+    - libxtst6
+    - xdg-utils
+    - libsecret-1-0
+    - libasound2t64 | libasound2
+appImage:
+  artifactName: BRN-${version}-x86_64.${ext}

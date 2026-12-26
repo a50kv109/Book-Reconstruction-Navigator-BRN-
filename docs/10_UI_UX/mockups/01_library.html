@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BOOK-TO-APP — Макет 01: Библиотека</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --surface-subtle: #f8f9fb;
+      --border: #dfe3e8;
+      --border-soft: #ebeef2;
+      --text: #161b22;
+      --text-muted: #525d6b;
+      --text-subtle: #748090;
+      --accent: #1e40af;
+      --accent-soft: #eff4ff;
+      --warn: #9a5200;
+      --warn-bg: #fff8ed;
+      --ok: #1b6541;
+      --radius: 8px;
+      --font-ui: "Manrope", "IBM Plex Sans", "Noto Sans", system-ui, sans-serif;
+      --font-serif: "Source Serif 4", Georgia, serif;
+      --font-mono: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1440px; height: 900px; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      display: grid;
+      grid-template-rows: 48px 1fr;
+      grid-template-columns: 224px 1fr;
+      height: 100vh; width: 100vw;
+    }
+
+    /* Top window header bar — calm GNOME/KDE style */
+    header {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 24px; padding: 0 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 14px; font-weight: 700; letter-spacing: -0.01em;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .brand-mark {
+      width: 24px; height: 24px; border-radius: 6px;
+      background: #161b22; color: #fff;
+      display: grid; place-items: center;
+      font-size: 12px; font-weight: 700;
+    }
+    .search-wrap {
+      flex: 1; max-width: 460px; position: relative;
+      display: flex; align-items: center;
+    }
+    .search-wrap svg {
+      position: absolute; left: 11px; width: 15px; height: 15px; color: var(--text-subtle);
+    }
+    .search-input {
+      width: 100%; height: 32px; padding: 0 56px 0 34px;
+      border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-subtle); color: var(--text);
+      font-size: 13px; font-family: inherit;
+    }
+    .search-kbd {
+      position: absolute; right: 10px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-subtle);
+    }
+    .header-actions {
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 32px; padding: 0 12px; border-radius: 7px;
+      font-size: 12.5px; font-weight: 600; font-family: inherit;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    }
+    .btn svg { width: 14px; height: 14px; }
+    .btn-primary {
+      background: #161b22; color: #ffffff; border-color: #161b22;
+    }
+    .seg {
+      display: inline-flex; padding: 2px; border-radius: 7px;
+      background: var(--bg); border: 1px solid var(--border-soft);
+    }
+    .seg button {
+      width: 28px; height: 26px; display: grid; place-items: center;
+      border: 0; border-radius: 5px; background: transparent; color: var(--text-muted);
+    }
+    .seg button.active {
+      background: var(--surface); color: var(--text);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    /* Left sidebar — clean Library collections */
+    aside {
+      background: var(--surface-subtle);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 14px 10px 12px;
+      gap: 20px;
+    }
+    .nav-group-label {
+      padding: 0 10px 6px;
+      font-size: 11px; font-weight: 600; color: var(--text-subtle);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 7px 10px; border-radius: 7px;
+      font-size: 13px; font-weight: 500; color: var(--text-muted);
+      border: 0; background: transparent; text-align: left; width: 100%;
+    }
+    .nav-item .lhs { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.85; }
+    .nav-item.active {
+      background: var(--accent-soft); color: var(--accent); font-weight: 600;
+    }
+    .nav-item.active svg { opacity: 1; }
+    .nav-count {
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-subtle);
+      font-variant-numeric: tabular-nums;
+    }
+    .nav-item.active .nav-count { color: var(--accent); }
+    .aside-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+
+    /* Main content */
+    main {
+      overflow: hidden;
+      padding: 24px 32px 20px;
+      display: flex; flex-direction: column; gap: 24px;
+    }
+    .page-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+    }
+    .page-head h1 {
+      font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: var(--text);
+    }
+    .page-head .summary {
+      font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums;
+    }
+
+    /* Continue reading strip */
+    .continue-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: 64px 1fr auto;
+      align-items: center;
+      gap: 18px;
+    }
+    .continue-cover {
+      width: 64px; height: 88px; border-radius: 4px; overflow: hidden;
+      border: 1px solid var(--border); background: #fff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .continue-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+    .continue-meta .kicker {
+      font-size: 11.5px; font-weight: 600; color: var(--accent); margin-bottom: 3px;
+    }
+    .continue-meta h2 {
+      font-size: 16px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 4px;
+    }
+    .continue-meta .sub {
+      font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px;
+    }
+    .progress-row {
+      display: flex; align-items: center; gap: 12px; max-width: 440px;
+    }
+    .progress-track {
+      flex: 1; height: 5px; border-radius: 999px; background: var(--bg); overflow: hidden;
+    }
+    .progress-fill { height: 100%; width: 71%; background: var(--accent); border-radius: 999px; }
+    .progress-text {
+      font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted);
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .continue-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* Shelf section */
+    .shelf-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .shelf-head h3 { font-size: 14px; font-weight: 700; color: var(--text); }
+    .filter-tabs {
+      display: inline-flex; gap: 4px;
+      font-size: 12.5px;
+    }
+    .filter-tab {
+      padding: 4px 10px; border-radius: 6px; border: 0; background: transparent;
+      color: var(--text-muted); font-family: inherit; font-weight: 500;
+    }
+    .filter-tab.active {
+      background: var(--surface); color: var(--text); font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 24px 20px;
+    }
+    .book {
+      display: flex; flex-direction: column;
+      cursor: pointer;
+    }
+    .cover {
+      aspect-ratio: 3 / 4;
+      width: 100%;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      background: #fff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      margin-bottom: 10px;
+      position: relative;
+    }
+    .cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+    .typo-cover {
+      width: 100%; height: 100%;
+      padding: 20px 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      color: #fff;
+    }
+    .typo-cover .c-author { font-size: 11px; opacity: 0.8; letter-spacing: 0.02em; }
+    .typo-cover .c-title {
+      font-family: var(--font-serif); font-size: 17px; line-height: 1.25; font-weight: 600;
+    }
+    .typo-cover .c-rule { width: 28px; height: 2px; background: rgba(255,255,255,0.55); margin: 12px 0; }
+    .typo-cover .c-foot {
+      font-family: var(--font-mono); font-size: 10px; opacity: 0.72;
+      display: flex; justify-content: space-between;
+    }
+    .cover-slate { background: linear-gradient(155deg, #253447 0%, #15202e 100%); }
+    .cover-forest { background: linear-gradient(155deg, #26463b 0%, #162b24 100%); }
+    .cover-paper {
+      background: linear-gradient(160deg, #ece8df 0%, #ddd6c7 100%);
+      color: #1f242c;
+    }
+    .cover-paper .c-rule { background: rgba(31,36,44,0.35); }
+    .cover-paper .c-author, .cover-paper .c-foot { color: #47505c; opacity: 1; }
+    .cover-plum { background: linear-gradient(155deg, #42334f 0%, #261c2f 100%); }
+
+    .book-title {
+      font-size: 13.5px; font-weight: 650; line-height: 1.3; color: var(--text);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      min-height: 35px;
+    }
+    .book-author {
+      font-size: 12px; color: var(--text-muted); margin-top: 3px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .book-meta {
+      font-size: 11.5px; color: var(--text-subtle); margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .book-meta .warn { color: var(--warn); font-weight: 600; }
+    .book-meta .ok { color: var(--ok); font-weight: 600; }
+
+    /* Honest mockup footer note */
+    .mockup-note {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; color: var(--text-subtle);
+    }
+    .mockup-note strong { color: var(--text-muted); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">B</div>
+        <span>BOOK-TO-APP</span>
+      </div>
+
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="search-input" type="text" value="" placeholder="Поиск по названию, автору или содержимому книг…" />
+        <span class="search-kbd">Ctrl+K</span>
+      </div>
+
+      <div class="header-actions">
+        <div class="seg" aria-label="Режим отображения">
+          <button class="active" title="Сетка">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          </button>
+          <button title="Список">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          </button>
+        </div>
+        <button class="btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Импорт .bpkg
+        </button>
+        <button class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Добавить PDF
+        </button>
+      </div>
+    </header>
+
+    <aside>
+      <div>
+        <div class="nav-group-label">Библиотека</div>
+        <div class="nav-list">
+          <button class="nav-item active">
+            <span class="lhs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+              Все книги
+            </span>
+            <span class="nav-count">5</span>
+          </button>
+          <button class="nav-item">
+            <span class="lhs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+              Недавние
+            </span>
+            <span class="nav-count">3</span>
+          </button>
+          <button class="nav-item">
+            <span class="lhs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
+              В обработке
+            </span>
+            <span class="nav-count">1</span>
+          </button>
+          <button class="nav-item">
+            <span class="lhs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+              Готовые .bpkg
+            </span>
+            <span class="nav-count">2</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-group-label">Подборки по состоянию</div>
+        <div class="nav-list">
+          <button class="nav-item">
+            <span class="lhs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+              Требуется OCR
+            </span>
+            <span class="nav-count">1</span>
+          </button>
+          <button class="nav-item">
+            <span class="lhs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
+              Нужна проверка текста
+            </span>
+            <span class="nav-count">1</span>
+          </button>
+          <button class="nav-item">
+            <span class="lhs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+              С закладками
+            </span>
+            <span class="nav-count">2</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="aside-footer">
+        <div class="nav-group-label">Инструменты</div>
+        <button class="nav-item">
+          <span class="lhs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="19" cy="12" r="2"/></svg>
+            Обработка книг
+          </span>
+        </button>
+        <button class="nav-item">
+          <span class="lhs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            Диагностика
+          </span>
+        </button>
+      </div>
+    </aside>
+
+    <main>
+      <div class="page-head">
+        <h1>Библиотека</h1>
+        <span class="summary">5 книг · 1 локальная фикстура · 4 демо-карточки макета</span>
+      </div>
+
+      <section class="continue-card" aria-label="Последняя открытая книга">
+        <div class="continue-cover">
+          <img src="assets/fixture_p01.png" alt="Обложка: Введение в основы механики" />
+        </div>
+        <div class="continue-meta">
+          <div class="kicker">Продолжить работу</div>
+          <h2>Введение в основы механики: учебное пособие</h2>
+          <div class="sub">Синтетический эталон · Раздел 8.2. Третий закон Ньютона и связанные тела · PDF 4.4 МБ · Пакет .bpkg собран</div>
+          <div class="progress-row">
+            <div class="progress-track"><div class="progress-fill"></div></div>
+            <span class="progress-text">стр. 17 из 24 · 71%</span>
+          </div>
+        </div>
+        <div class="continue-actions">
+          <button class="btn">Открыть обработку</button>
+          <button class="btn btn-primary">Открыть книгу</button>
+        </div>
+      </section>
+
+      <section>
+        <div class="shelf-head">
+          <h3>Все книги и проекты</h3>
+          <div class="filter-tabs" role="tablist">
+            <button class="filter-tab active">Сначала недавние</button>
+            <button class="filter-tab">По названию</button>
+            <button class="filter-tab">По автору</button>
+            <button class="filter-tab">По состоянию</button>
+          </div>
+        </div>
+
+        <div class="grid">
+          <!-- Real verified fixture -->
+          <article class="book">
+            <div class="cover">
+              <img src="assets/fixture_p01.png" alt="Введение в основы механики" />
+            </div>
+            <div class="book-title">Введение в основы механики: учебное пособие</div>
+            <div class="book-author">BOOK-TO-APP эталон</div>
+            <div class="book-meta">PDF · 24 стр. · <span class="ok">Готов .bpkg</span></div>
+          </article>
+
+          <!-- Mock demonstration cards explicitly labeled [ДЕМО] -->
+          <article class="book">
+            <div class="cover">
+              <div class="typo-cover cover-slate">
+                <div class="c-author">А. В. Смирнов · [ДЕМО]</div>
+                <div>
+                  <div class="c-title">Курс теоретической физики: колебания и волны</div>
+                  <div class="c-rule"></div>
+                </div>
+                <div class="c-foot"><span>СКАН PDF</span><span>312 СТР.</span></div>
+              </div>
+            </div>
+            <div class="book-title">Курс теоретической физики: колебания и волны</div>
+            <div class="book-author">А. В. Смирнов [ДЕМО]</div>
+            <div class="book-meta">PDF · 312 стр. · <span class="warn">Нужен OCR</span></div>
+          </article>
+
+          <article class="book">
+            <div class="cover">
+              <div class="typo-cover cover-forest">
+                <div class="c-author">О. М. Коваленко · [ДЕМО]</div>
+                <div>
+                  <div class="c-title">Основи електротехніки та кіл змінного струму</div>
+                  <div class="c-rule"></div>
+                </div>
+                <div class="c-foot"><span>UK / PDF</span><span>248 СТР.</span></div>
+              </div>
+            </div>
+            <div class="book-title">Основи електротехніки та кіл змінного струму</div>
+            <div class="book-author">О. М. Коваленко [ДЕМО]</div>
+            <div class="book-meta">PDF · 248 стр. · В обработке 64%</div>
+          </article>
+
+          <article class="book">
+            <div class="cover">
+              <div class="typo-cover cover-paper">
+                <div class="c-author">G. H. Hardy · [ДЕМО]</div>
+                <div>
+                  <div class="c-title">A Course of Pure Mathematics</div>
+                  <div class="c-rule"></div>
+                </div>
+                <div class="c-foot"><span>EN / BPKG</span><span>509 СТР.</span></div>
+              </div>
+            </div>
+            <div class="book-title">A Course of Pure Mathematics</div>
+            <div class="book-author">G. H. Hardy [ДЕМО]</div>
+            <div class="book-meta">.bpkg · 509 стр. · <span class="ok">Готов .bpkg</span></div>
+          </article>
+
+          <article class="book">
+            <div class="cover">
+              <div class="typo-cover cover-plum">
+                <div class="c-author">Н. П. Орлов · [ДЕМО]</div>
+                <div>
+                  <div class="c-title">Справочник по строительной механике</div>
+                  <div class="c-rule"></div>
+                </div>
+                <div class="c-foot"><span>RU / PDF</span><span>186 СТР.</span></div>
+              </div>
+            </div>
+            <div class="book-title">Справочник по строительной механике</div>
+            <div class="book-author">Н. П. Орлов [ДЕМО]</div>
+            <div class="book-meta">PDF · 186 стр. · Не обработана</div>
+          </article>
+        </div>
+      </section>
+
+      <div class="mockup-note">
+        <span><strong>Макет UI/UX 01 · Library</strong> — проектное предложение, без изменения кода приложения.</span>
+        <span>Карточки <strong>[ДЕМО]</strong> — условные примеры для визуализации сетки; реальный каталог содержит 1 книгу.</span>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Book Reconstruction Navigator
+GenericName=PDF Book Reconstruction & Dual Reader
+Comment=Reconstruct digital books from PDFs with Original-to-Reader synchronization, FTS5 search, and BookPackage (.bpkg)
+Exec=book-reconstruction-navigator %U
+Icon=book-reconstruction-navigator
+Terminal=false
+Categories=Office;Education;Viewer;
+MimeType=application/x-brn-bookpackage;application/pdf;
+StartupNotify=true
+StartupWMClass=book-reconstruction-navigator
+Keywords=PDF;Book;Reader;Reconstruction;FTS5;BookPackage;

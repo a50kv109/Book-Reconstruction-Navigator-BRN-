@@ -1,0 +1,6 @@
+{
+  "name": "BOOK-TO-APP Factory",
+  "description": "Рабочая мастерская автоматизированного производства персональных книжных Android-приложений из PDF: инвентаризация, документация, аудит контракта BookPackage M0.2 и базовый приём PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,11 @@
+{
+  "fileName": "intro_mechanics_test_book.pdf",
+  "title": "Введение в основы механики: учебное пособие",
+  "author": "BOOK-TO-APP Factory (синтетический эталон)",
+  "sizeBytes": 4644777,
+  "pageCount": 24,
+  "sha256": "15d6c47d88431813b568e2c05af3230c6e6a0b23ae2058041157082e514102b6",
+  "bookId": "book_15d6c47d88431813",
+  "generatedAt": "2026-12-26T08:50:49.282Z",
+  "downloadUrl": "/api/dev/test-book/download"
+}

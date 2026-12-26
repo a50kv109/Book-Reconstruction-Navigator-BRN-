@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BOOK-TO-APP — Макет 02: Рабочее пространство книги</title>
+  <style>
+    :root {
+      --bg: #eceff2;
+      --surface: #ffffff;
+      --surface-subtle: #f6f7f9;
+      --paper: #fbfaf7;
+      --border: #d8dde3;
+      --border-soft: #e6eaef;
+      --text: #161b22;
+      --text-muted: #505b68;
+      --text-subtle: #717d8c;
+      --accent: #1e40af;
+      --accent-soft: #edf2ff;
+      --warn: #9a5200;
+      --ok: #1b6541;
+      --font-ui: "Manrope", "IBM Plex Sans", "Noto Sans", system-ui, sans-serif;
+      --font-serif: "Source Serif 4", "Liberation Serif", Georgia, serif;
+      --font-mono: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1440px; height: 900px; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      display: grid;
+      grid-template-rows: 46px 1fr 28px;
+      height: 100vh; width: 100vw;
+    }
+
+    /* Compact desktop toolbar */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; padding: 0 12px;
+      background: #1f252e; color: #f1f5f9;
+      border-bottom: 1px solid #141920;
+    }
+    .hdr-left, .hdr-center, .hdr-right {
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .hdr-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 9px; border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06); color: #e2e8f0;
+      font-size: 12px; font-weight: 500; font-family: inherit;
+      white-space: nowrap;
+    }
+    .hdr-btn.ghost { border-color: transparent; background: transparent; }
+    .hdr-btn.primary {
+      background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600;
+    }
+    .hdr-btn svg { width: 14px; height: 14px; }
+    .book-heading {
+      font-size: 13px; font-weight: 600; color: #ffffff;
+      max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      padding: 0 6px;
+    }
+    .mode-seg {
+      display: inline-flex; padding: 2px; border-radius: 6px;
+      background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08);
+    }
+    .mode-seg button {
+      height: 26px; padding: 0 10px; border: 0; border-radius: 5px;
+      background: transparent; color: #94a3b8;
+      font-size: 11.5px; font-weight: 500; font-family: inherit; white-space: nowrap;
+    }
+    .mode-seg button.active { background: #ffffff; color: #0f172a; font-weight: 600; }
+    .page-ctl {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-family: var(--font-mono); font-size: 12px; color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+    }
+    .page-box {
+      width: 38px; height: 26px; border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.18); background: rgba(0,0,0,0.25);
+      color: #fff; text-align: center; font-family: var(--font-mono); font-size: 12px;
+    }
+    .divider { width: 1px; height: 20px; background: rgba(255,255,255,0.14); margin: 0 2px; }
+
+    /* 3-pane workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 244px 1fr 1px 1.06fr;
+      overflow: hidden;
+      height: 100%;
+    }
+
+    /* Left pane: Navigation & TOC */
+    .nav-pane {
+      background: var(--surface-subtle);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .pane-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 0 6px;
+    }
+    .pane-tab {
+      height: 36px; border: 0; background: transparent;
+      font-size: 12px; font-weight: 500; color: var(--text-muted);
+      font-family: inherit; border-bottom: 2px solid transparent;
+    }
+    .pane-tab.active {
+      color: var(--accent); font-weight: 600; border-bottom-color: var(--accent);
+    }
+    .toc-scroll {
+      flex: 1; overflow: hidden; padding: 10px 8px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .toc-item {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 8px; padding: 6px 8px; border-radius: 6px;
+      font-size: 12px; color: var(--text-muted); line-height: 1.3;
+    }
+    .toc-item.sub { padding-left: 20px; font-size: 11.5px; }
+    .toc-item.section { font-weight: 600; color: var(--text); margin-top: 4px; }
+    .toc-item.active {
+      background: var(--accent-soft); color: var(--accent); font-weight: 600;
+    }
+    .toc-item .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toc-item .pg {
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-subtle);
+      font-variant-numeric: tabular-nums; flex-shrink: 0;
+    }
+    .toc-item.active .pg { color: var(--accent); }
+    .toc-item .flag {
+      color: var(--warn); font-size: 11px; font-weight: 700; margin-left: 4px;
+    }
+    .nav-footer {
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      background: var(--surface);
+      font-size: 11px; color: var(--text-muted); line-height: 1.45;
+    }
+    .nav-footer strong { color: var(--warn); }
+
+    /* Center pane: Original PDF Representation */
+    .pdf-pane {
+      background: #e2e6eb;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .subbar {
+      height: 36px; padding: 0 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      font-size: 11.5px; color: var(--text-muted);
+    }
+    .subbar .title { font-weight: 600; color: var(--text); }
+    .subbar-tools { display: flex; align-items: center; gap: 6px; }
+    .chip-btn {
+      height: 24px; padding: 0 8px; border-radius: 5px;
+      border: 1px solid var(--border); background: var(--surface-subtle);
+      font-size: 11px; font-weight: 600; color: var(--text-muted); font-family: inherit;
+    }
+    .chip-btn.active {
+      border-color: #93c5fd; background: var(--accent-soft); color: var(--accent);
+    }
+    .pdf-canvas {
+      flex: 1; display: grid; place-items: center; padding: 18px;
+      overflow: hidden;
+    }
+    .pdf-page {
+      height: 752px; aspect-ratio: 595 / 842;
+      background: #fff;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.16);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      position: relative; overflow: hidden;
+    }
+    .pdf-page img { width: 100%; height: 100%; display: block; object-fit: contain; }
+    .bbox {
+      position: absolute; border: 1px solid rgba(100, 116, 139, 0.28);
+      border-radius: 2px;
+    }
+    .bbox.active {
+      border: 2px solid #1d4ed8;
+      background: rgba(37, 99, 235, 0.09);
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.7);
+    }
+    .bbox-tag {
+      position: absolute; left: -2px; top: -18px;
+      background: #1d4ed8; color: #fff;
+      font-family: var(--font-mono); font-size: 9.5px; font-weight: 600;
+      padding: 2px 5px; border-radius: 3px; white-space: nowrap;
+    }
+
+    /* Pane resizer */
+    .resizer { background: var(--border); position: relative; }
+
+    /* Right pane: Reader Representation */
+    .reader-pane {
+      background: var(--paper);
+      display: flex; flex-direction: column; overflow: hidden;
+      position: relative;
+    }
+    .reader-scroll {
+      flex: 1; overflow: hidden;
+      padding: 28px 42px 24px;
+    }
+    .reader-column {
+      max-width: 580px; margin: 0 auto;
+    }
+    .chapter-kicker {
+      font-family: var(--font-ui); font-size: 11.5px; font-weight: 600;
+      color: var(--text-subtle); margin-bottom: 6px;
+    }
+    .reader-h2 {
+      font-family: var(--font-serif); font-size: 23px; font-weight: 700;
+      line-height: 1.25; color: #151921; margin-bottom: 18px;
+      letter-spacing: -0.01em;
+    }
+    .reader-p {
+      font-family: var(--font-serif); font-size: 16px; line-height: 1.65;
+      color: #242933; margin-bottom: 16px;
+    }
+    .reader-table {
+      width: 100%; border-collapse: collapse; margin: 14px 0 18px;
+      background: #fff; border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+      font-size: 13.5px;
+    }
+    .reader-table td {
+      padding: 10px 14px; text-align: center;
+      font-family: var(--font-mono); font-size: 13px; color: #1f242c;
+    }
+    .reader-caption {
+      font-family: var(--font-ui); font-size: 12px; color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .formula-block {
+      background: #ffffff;
+      border: 1.5px solid #2563eb;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 14px 0 18px;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.08);
+    }
+    .formula-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--font-ui); font-size: 11px; color: var(--accent);
+      margin-bottom: 10px; font-weight: 600;
+    }
+    .formula-head .actions { color: var(--text-muted); font-weight: 500; }
+    .formula-math {
+      font-family: var(--font-mono); font-size: 18px; color: #111827;
+      text-align: center; padding: 8px 0 12px;
+      letter-spacing: 0.01em;
+    }
+    .crop-preview {
+      border-top: 1px solid var(--border-soft);
+      padding-top: 10px;
+    }
+    .crop-label {
+      font-family: var(--font-ui); font-size: 11px; color: var(--text-subtle);
+      margin-bottom: 6px; display: flex; justify-content: space-between;
+    }
+    .crop-frame {
+      background: #ffffff; border: 1px solid var(--border);
+      border-radius: 4px; padding: 10px; display: flex; justify-content: center;
+    }
+    .crop-frame img { height: 28px; image-rendering: auto; display: block; }
+    .fig-note {
+      font-family: var(--font-serif); font-size: 13px; font-style: italic;
+      color: var(--text-muted); margin-bottom: 16px;
+    }
+
+    /* Slim non-overlapping reader typography bar */
+    .aa-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 7px 14px;
+      background: #f5f2eb;
+      border-bottom: 1px solid #e4dfd3;
+      font-size: 11.5px; color: #4b4235;
+      flex-shrink: 0;
+    }
+    .aa-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .theme-swatches { display: inline-flex; gap: 4px; }
+    .swatch {
+      height: 24px; padding: 0 9px; border-radius: 5px; border: 1px solid var(--border);
+      font-size: 11px; font-weight: 600; font-family: inherit; white-space: nowrap;
+    }
+    .swatch.light { background: #fff; color: #161b22; }
+    .swatch.sepia { background: #fbfaf7; color: #3a3022; border-color: #1e40af; box-shadow: inset 0 0 0 1px #1e40af; }
+    .swatch.dark { background: #1d222a; color: #e2e8f0; border-color: #2f3744; }
+    .font-ctl {
+      display: inline-flex; align-items: center; gap: 2px;
+      background: rgba(255,255,255,0.7); border: 1px solid #dcd6c8;
+      border-radius: 5px; padding: 2px;
+    }
+    .font-ctl button {
+      width: 26px; height: 20px; border: 0; border-radius: 4px;
+      background: #fff; font-size: 11px; font-weight: 600; color: var(--text);
+    }
+    .font-ctl span { font-family: var(--font-mono); font-size: 11px; color: #4b4235; padding: 0 6px; white-space: nowrap; }
+    .pop-check {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; color: #4b4235; white-space: nowrap;
+    }
+    .pop-check .box {
+      width: 14px; height: 14px; border-radius: 3px;
+      background: var(--accent); color: #fff;
+      display: grid; place-items: center; font-size: 9.5px; font-weight: 700;
+    }
+
+    /* Bottom desktop status bar */
+    footer {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      font-size: 11.5px; color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .status-group { display: flex; align-items: center; gap: 14px; }
+    .sep { color: var(--border); }
+    .ok-txt { color: var(--ok); font-weight: 600; }
+    .mono { font-family: var(--font-mono); font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="hdr-left">
+        <button class="hdr-btn ghost">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+          Библиотека
+        </button>
+        <div class="divider"></div>
+        <span class="book-heading">Введение в основы механики</span>
+      </div>
+
+      <div class="hdr-center">
+        <div class="mode-seg" role="group" aria-label="Режим представления">
+          <button>Оригинал</button>
+          <button class="active">Обе стороны</button>
+          <button>Читатель</button>
+        </div>
+        <div class="divider"></div>
+        <div class="page-ctl">
+          <button class="hdr-btn ghost" style="padding:0 6px;">‹</button>
+          <input class="page-box" value="17" aria-label="Номер страницы" />
+          <span>/ 24</span>
+          <button class="hdr-btn ghost" style="padding:0 6px;">›</button>
+        </div>
+        <div class="divider"></div>
+        <button class="hdr-btn ghost">− 100% +</button>
+      </div>
+
+      <div class="hdr-right">
+        <button class="hdr-btn" title="Поиск по книге">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          Поиск
+        </button>
+        <button class="hdr-btn" style="background:rgba(255,255,255,0.16); border-color:rgba(255,255,255,0.28); color:#fff;">
+          Aa
+        </button>
+        <button class="hdr-btn primary">Собрать .bpkg</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Left: Navigation -->
+      <aside class="nav-pane">
+        <div class="pane-tabs">
+          <button class="pane-tab active">Оглавление</button>
+          <button class="pane-tab">Поиск</button>
+          <button class="pane-tab">Закладки</button>
+        </div>
+        <div class="toc-scroll">
+          <div class="toc-item section"><span class="lbl">1. Введение</span><span class="pg">3</span></div>
+          <div class="toc-item section"><span class="lbl">2. Физические величины</span><span class="pg">4</span></div>
+          <div class="toc-item sub"><span class="lbl">2.1. Величины СИ</span><span class="pg">4</span></div>
+          <div class="toc-item sub"><span class="lbl">2.2. Приставки и перевод</span><span class="pg">5</span></div>
+          <div class="toc-item section"><span class="lbl">3. Скалярные и векторные</span><span class="pg">6</span></div>
+          <div class="toc-item sub"><span class="lbl">3.1. Операции над векторами <span class="flag" title="Сбой слоя текста">!</span></span><span class="pg">6</span></div>
+          <div class="toc-item section"><span class="lbl">4. Основы кинематики</span><span class="pg">8</span></div>
+          <div class="toc-item sub"><span class="lbl">4.1. Путь и перемещение</span><span class="pg">8</span></div>
+          <div class="toc-item sub"><span class="lbl">4.2. Бросок под углом</span><span class="pg">9</span></div>
+          <div class="toc-item section"><span class="lbl">5. Равномерное движение</span><span class="pg">10</span></div>
+          <div class="toc-item section"><span class="lbl">6. Ускорение</span><span class="pg">12</span></div>
+          <div class="toc-item section"><span class="lbl">7. Основы динамики</span><span class="pg">14</span></div>
+          <div class="toc-item section"><span class="lbl">8. Законы Ньютона</span><span class="pg">16</span></div>
+          <div class="toc-item sub"><span class="lbl">8.1. Первый и второй законы</span><span class="pg">16</span></div>
+          <div class="toc-item sub active"><span class="lbl">8.2. Третий закон Ньютона</span><span class="pg">17</span></div>
+          <div class="toc-item section"><span class="lbl">9. Работа и энергия</span><span class="pg">19</span></div>
+          <div class="toc-item sub"><span class="lbl">9.1. Работа и мощность</span><span class="pg">19</span></div>
+          <div class="toc-item sub"><span class="lbl">9.2. Кинет. и потенц. энергия</span><span class="pg">20</span></div>
+          <div class="toc-item section"><span class="lbl">10. Итоговые задачи</span><span class="pg">22</span></div>
+          <div class="toc-item section"><span class="lbl">11. Список обозначений</span><span class="pg">24</span></div>
+        </div>
+        <div class="nav-footer">
+          <strong>Стр. 6 · 5 нулевых байтов</strong><br />
+          Требуется проверка или OCR слоя (символ ᵧ). Остальные страницы готовы.
+        </div>
+      </aside>
+
+      <!-- Center: Original PDF -->
+      <section class="pdf-pane">
+        <div class="subbar">
+          <span class="title">Оригинал PDF</span>
+          <div class="subbar-tools">
+            <button class="chip-btn active">Области (bbox)</button>
+            <button class="chip-btn">Синхр. вкл</button>
+          </div>
+        </div>
+        <div class="pdf-canvas">
+          <div class="pdf-page">
+            <img src="assets/fixture_p17.png" alt="Оригинальная страница PDF 17" />
+            <!-- Real normalized bboxes from reader-doc.json -->
+            <div class="bbox" style="left:8.4%;top:7.48%;width:54.88%;height:1.53%;"></div>
+            <div class="bbox" style="left:10.42%;top:10.72%;width:78.62%;height:5.85%;"></div>
+            <div class="bbox" style="left:14.6%;top:19.84%;width:70.8%;height:1.53%;"></div>
+            <div class="bbox" style="left:25.63%;top:21.94%;width:48.74%;height:1.0%;"></div>
+            <div class="bbox active" style="left:41.16%;top:31.21%;width:19.26%;height:1.45%;">
+              <span class="bbox-tag">p16_b5 · formula</span>
+            </div>
+            <div class="bbox" style="left:12.88%;top:42.37%;width:74.24%;height:1.0%;"></div>
+            <div class="bbox" style="left:8.4%;top:45.18%;width:83.2%;height:4.5%;"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="resizer" aria-hidden="true"></div>
+
+      <!-- Right: Reader Representation -->
+      <section class="reader-pane">
+        <div class="subbar">
+          <span class="title">Читательская версия</span>
+          <div class="subbar-tools">
+            <span>Колонтитулы скрыты · Сепия</span>
+          </div>
+        </div>
+
+        <div class="aa-bar" aria-label="Настройки чтения">
+          <div class="aa-group">
+            <div class="theme-swatches">
+              <button class="swatch light">Светлая</button>
+              <button class="swatch sepia">Сепия</button>
+              <button class="swatch dark">Тёмная</button>
+            </div>
+            <div class="font-ctl">
+              <button>A−</button>
+              <span>16 px</span>
+              <button>A+</button>
+            </div>
+          </div>
+          <div class="aa-group">
+            <div class="pop-check">
+              <span class="box">✓</span>
+              <span>Без колонтитулов</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="reader-scroll">
+          <article class="reader-column">
+            <div class="chapter-kicker">Раздел 8. Законы Ньютона · стр. 17</div>
+            <h2 class="reader-h2">8.2. Третий закон Ньютона и связанные тела</h2>
+
+            <p class="reader-p">
+              Третий закон Ньютона (закон действия и противодействия): два тела действуют друг на друга с силами, равными по модулю, противоположными по направлению и направленными вдоль одной прямой. Эти силы имеют одинаковую физическую природу и приложены к РАЗНЫМ телам, поэтому не уравновешивают друг друга.
+            </p>
+
+            <table class="reader-table">
+              <tr><td>F₁₂ = −F₂₁ ⇒ p₁ + p₂ = const (в замкнутой системе)</td></tr>
+            </table>
+
+            <div class="formula-block">
+              <div class="formula-head">
+                <span>Формула · p16_b5 · связь проверена</span>
+                <span class="actions">Скрыть фрагмент оригинала</span>
+              </div>
+              <div class="formula-math">F₂₁ &nbsp;&nbsp; F₁₂ = −F₂₁</div>
+              <div class="crop-preview">
+                <div class="crop-label">
+                  <span>Точный фрагмент со стр. 17 оригинала PDF</span>
+                  <span class="mono">bbox [0.41, 0.31, 0.60, 0.32]</span>
+                </div>
+                <div class="crop-frame">
+                  <img src="assets/fixture_p17_formula_crop.png" alt="Фрагмент формулы со страницы 17 оригинала" />
+                </div>
+              </div>
+            </div>
+
+            <div class="fig-note">
+              Рис. 8. Взаимодействие двух тел по третьему закону Ньютона: силы приложены к разным объектам.
+            </div>
+
+            <p class="reader-p">
+              Если два тела взаимодействуют только друг с другом, геометрическая сумма их импульсов остаётся неизменной (закон сохранения импульса). На этом принципе основано реактивное движение ракет и работа газовых турбин.
+            </p>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <div class="status-group">
+        <span>стр. 17 из 24 (71%)</span>
+        <span class="sep">|</span>
+        <span>Якорь: <span class="mono">p16_b5</span> · <span class="ok-txt">проверен</span></span>
+        <span class="sep">|</span>
+        <span>Синхронизация: включена</span>
+      </div>
+      <div class="status-group">
+        <span>Макет UI/UX 02 · Book Workspace (3 панели)</span>
+        <span class="sep">|</span>
+        <span>Позиция сохранена локально</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

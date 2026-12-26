@@ -1,0 +1,28 @@
+# Глоссарий проекта — Book Reconstruction Navigator (BRN)
+
+**Проект:** Book Reconstruction Navigator (`BRN`)  
+**Дата:** 2026-12-26  
+**Статус документа:** `VERIFIED`
+
+Единый словарь терминов платформы. Канонические англоязычные названия и идентификаторы кода сохраняются без искажений во всех документах и коде.
+
+---
+
+| Термин | Определение в системе BRN | Где используется / Статус |
+| --- | --- | --- |
+| **Book Reconstruction** | Процесс восстановления логической и визуальной структуры книги (главы, блоки, формулы, таблицы, оглавление, связи и поисковый индекс) с сохранением достоверной связи с оригинальными страницами PDF. | Базовая концепция BRN (`IMPLEMENTED` / `VERIFIED` для цифровых PDF) |
+| **Original Representation** | Неизменяемое представление исходных страниц книги: `source.pdf`, постраничные растры (Ghostscript PNG) и точные динамические кропы областей (`bbox`), обеспечивающие 100% визуальную точность формул, таблиц и иллюстраций. | `DualReaderView.tsx`, `/api/reader/:bookId/source.pdf`, `/crop` (`VERIFIED`) |
+| **Reader Representation** | Адаптивное перестраиваемое (reflow) представление книги для удобного чтения с типографикой, темами, типизированными блоками (`heading`, `paragraph`, `formula`, `table`, `figure`, `caption`, `numbered_item`), дегифенацией и фильтрацией колонтитулов. | `readerBuilder.ts`, `reader-doc.json` (`VERIFIED`) |
+| **Dual Representation** | Архитектурный принцип и режим работы, в котором `Original Representation` и `Reader Representation` существуют одновременно и двусторонне синхронизированы по `node_id` и координатам `bbox`. | [`../08_ARCHITECTURE/DUAL_REPRESENTATION_ARCHITECTURE.md`](../08_ARCHITECTURE/DUAL_REPRESENTATION_ARCHITECTURE.md) (`VERIFIED`) |
+| **BookPackage** (`.bpkg`) | Платформонезависимый неизменяемый (`Read-Only`) ZIP-контейнер книги, содержащий JSON-манифесты по контракту M0.2 (`manifest.json`, `classification.json`, `toc.json`, `nodes.json`, `relations.json`), переносимый индекс `search.db`, ресурсы `assets/`, исходный `source.pdf` (в профиле `full`) и контрольные суммы `package-integrity.json`. | `src/lib/bpkg/`, `schemas/bookpackage/` (`VERIFIED` для профиля `full`; M0.2.1 `PLANNED`) |
+| **Book Project** | Изолированное пользовательское и редакторское состояние конкретной книги (`storage/projects/<book_id>/project.json`), отделённое от неизменяемого `.bpkg`: настройки темы и шрифта, `hideRunningHeaders`, закладки, заметки, позиция чтения и ручные переопределения. | `bookProjectStore.ts` (`VERIFIED`) |
+| **Provenance** | Подтверждённое происхождение каждого восстановленного элемента книги: ссылка на исходный документ (`source_pdf_sha256`), точную страницу (`pdf_page_index`), область координат и способ получения/проверки блока (`anchors[]`, `anchor_check`, `dehyphenation_edits[]`). | Контракт M0.2, `nodes.json`, `readerBuilder.ts` (`VERIFIED`) |
+| **Page Anchor** (`page_anchor`) | Якорь, привязывающий узел к конкретной физической странице оригинального PDF (`page_index`, нумерация с `0`), независимо от печатного номера страницы (`printed_page_label`). | `schemas/bookpackage/nodes.schema.json`, `anchorBuilder.ts` (`VERIFIED`) |
+| **Region Anchor** (`region_anchor`) | Якорь, задающий прямоугольную область на странице оригинала через нормализованные координаты `bbox: [x0, y0, x1, y1]` в диапазоне `[0..1]`; используется для подсветки и динамических PNG-кропов. | `nodes.schema.json`, `cropService.ts` (`VERIFIED`) |
+| **Text Anchor** (`text_anchor`) | Якорь текстового фрагмента (цитата, контекст до/после или символьное смещение внутри страницы/блока), позволяющий сопоставлять восстановленный текст с текстовым слоем или OCR. | `nodes.schema.json` (`IMPLEMENTED`; правила строгости уточняются в `ISS-01` M0.2.1) |
+| **Semantic Anchor** (`semantic_anchor`) | Высокоуровневый смысловой якорь узла или связи (тема, понятие, тип отношения), отделённый от физической геометрии страницы. Статус подтверждения задаётся через `semantic_review`. | `nodes.schema.json`, `relations.schema.json` (`IMPLEMENTED` в схеме; M2 `PLANNED`) |
+| **OCR** (Optical Character Recognition) | Оптическое распознавание текста на растровых сканах и страницах с повреждённым текстовым слоем (например, с `\u0000`). В BRN рассматривается как сменный внешний адаптер (`OcrAdapter`, например `OCRmyPDF + Tesseract`), не нарушающий оригинал. | `textCoverageRouter.ts` (`VERIFIED` маршрутизация); внешние движки (`NOT IMPLEMENTED` / `NOT VERIFIED`) |
+| **Text Coverage Routing** | Детерминированная постраничная классификация качества исходного текстового слоя PDF на классы `digital_text`, `scanned_page`, `corrupted_text_layer`, `mixed_page`, `unknown` с назначением маршрута (`extract_native`, `run_ocr`, `redo_ocr`). | `src/lib/extraction/textCoverageRouter.ts` (`VERIFIED`) |
+| **Book Processing Pipeline** | Многоэтапный конвейер переработки книги: Intake → Text Coverage Routing → Structural Extraction → (OCR при необходимости) → Reader & TOC Normalization → FTS5 Index → BookPackage Builder, с чанковым checkpoint/resume. | `src/lib/`, `server.ts` (`VERIFIED` для цифровых PDF) |
+| **Desktop Runtime** | Основная настольная среда пользователя для работы с библиотекой, обработки книг и двустороннего чтения (`Linux Desktop First`, затем `Windows Desktop`). | Веб-прототип (`IMPLEMENTED`); 4-экранный дизайн (`PROPOSED` в `docs/10_UI_UX/`) |
+| **Android Runtime** | Будущее автономное мобильное приложение на `Kotlin + Jetpack Compose + Material 3 + Room`, потребляющее `.bpkg` и реализующее режимы `Reflow` и `Original PDF` без повторной обработки исходного PDF. | `android-runtime/` (`NOT IMPLEMENTED`, `PLANNED` M3) |

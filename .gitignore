@@ -1,0 +1,44 @@
+# Dependencies & build outputs
+node_modules/
+build/
+dist/
+dist-server/
+dist-packages/
+*.deb
+*.AppImage
+coverage/
+server.js
+
+# Runtime book storage, user PDFs, local DBs, OCR caches & .bpkg archives
+data/
+storage/
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.bpkg
+*.bpkg.tmp
+
+# Browser & container tooling artifacts
+.playwright-cli/
+.aistudio/
+
+# Python / Backend virtualenvs & caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Android / Gradle build outputs
+.gradle/
+android-runtime/local.properties
+*.apk
+*.aab
+
+# OS, logs & local secrets
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example

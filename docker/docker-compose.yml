@@ -1,0 +1,17 @@
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    ports:
+      - "8000:8000"
+    environment:
+      MAX_PDF_SIZE_MB: "25"
+      UPLOAD_STORAGE_DIR: "/data/uploads"
+      FACTORY_EXTERNAL_AI_ENABLED: "false"
+      CORS_ALLOW_ORIGINS: "http://localhost:3000,http://localhost:5173"
+    volumes:
+      - factory_uploads:/data/uploads
+
+volumes:
+  factory_uploads:

@@ -1,0 +1,9 @@
+{
+  "name": "book-reconstruction-navigator-desktop",
+  "productName": "Book Reconstruction Navigator",
+  "version": "0.1.0",
+  "description": "Linux Desktop shell for Book Reconstruction Navigator (BRN)",
+  "license": "Apache-2.0",
+  "main": "main.cjs",
+  "private": true
+}

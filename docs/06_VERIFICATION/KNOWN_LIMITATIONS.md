@@ -1,0 +1,12 @@
+# Известные ограничения — Book Reconstruction Navigator (BRN)
+
+**Актуализация:** 2026-12-26 (после этапа M1.4 и формализации BRN)
+
+1. **Среда Google AI Studio и внешние OCR-движки (`M1.4-B`, `NOT TESTED`):** живой сервер порта `3000` работает на Node.js 22 (`Express` + `Vite` + `pdfjs-dist` + `Ghostscript` + `node:sqlite`). В контейнере отсутствуют `pip`, `ensurepip` (`python3.11-venv`), `tesseract`, `ocrmypdf`, `pdftoppm`, `PyMuPDF`, поэтому сравнительный OCR-бенчмарк (`OCRmyPDF + Tesseract`, `Docling CPU-only`) имеет статус **`NOT VERIFIED`** до прогона на локальном Linux-стенде (см. [`../09_RESEARCH/M1_4_OCR_BENCHMARK_RESULTS.md`](../09_RESEARCH/M1_4_OCR_BENCHMARK_RESULTS.md)).
+2. **Целевые компоненты вне активного контура контейнера:** каркас `Python/FastAPI/PyMuPDF` (`backend/`) подготовлен для локального запуска и не обслуживает порт `3000`; `Android Runtime` (`android-runtime/`) и `APK Builder` (`apk-builder/`) находятся в статусе **`NOT IMPLEMENTED`** (`PLANNED` M3–M4).
+3. **Ограничение многоязычного теста:** эталонная книга `intro_mechanics_test_book.pdf` (24 стр.) покрывает русский текст и математическую/СИ нотацию; связный украинский и английский OCR-корпусы пока не тестировались.
+4. **Непереданные материалы:** документы `Independent Architecture Proposal`, `Architecture Review R2` и 5 ZIP-архивов старых репозиториев (`BOOK-NAV*`, `Document-Navigator*`) не приложены к сеансу — их аудит отложен (см. [`../07_HISTORY/SOURCE_MATERIALS.md`](../07_HISTORY/SOURCE_MATERIALS.md)).
+5. **Незакрытый контракт M0.2:** в `schemas/bookpackage/` сохранены исходные 6 схем со всеми 12 открытыми замечаниями (`ISS-01`..`ISS-12` в [`../02_BOOKPACKAGE/SCHEMA_ISSUES.md`](../02_BOOKPACKAGE/SCHEMA_ISSUES.md)) до этапа `M0.2.1`.
+6. **Отключённый AI-анализ:** вызовы Gemini API намеренно не активированы (`FACTORY_EXTERNAL_AI_ENABLED=false`), чтобы исключить отправку PDF внешним сервисам без согласия пользователя; классификация этапа `M2` остаётся `PLANNED`.
+7. **Хранилище и масштаб книг:** первичная загрузка пишется в `data/uploads/` и извлекается в `storage/` (исключено из Git); производительность и пиковый RSS (`~539 МБ` для 24 стр.) ещё не протестированы на длинных книгах в 300–800 страниц.
+8. **Прототипный интерфейс и лицензия:** в приложении запущен инженерный прототип UI (`OverviewView.tsx`), тогда как 4-экранный дизайн Desktop UI находится в статусе **`PROPOSED`** ([`../10_UI_UX/UI_UX_REDESIGN_PROPOSAL.md`](../10_UI_UX/UI_UX_REDESIGN_PROPOSAL.md)); файл `LICENSE` ожидает выбора владельца (`Apache-2.0` или `MIT`).
