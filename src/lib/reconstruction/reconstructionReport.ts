@@ -82,6 +82,7 @@ function getPageReport(extraction: ExtractionDocument, reader: ReaderDocument, p
   const errors: string[] = [];
   if (!page.has_text_layer) warnings.push('No native text layer was detected on this page.');
   if (coverage === 'mixed_page') warnings.push('Text and image regions coexist; extraction coverage may be incomplete.');
+  if (coverage === 'corrupted_text_layer') warnings.push('Corrupted text layer detected (encoding/glyph anomalies); page requires manual review or OCR.');
   if (ocrCandidate) warnings.push('OCR candidate only: no OCR engine was run and no recognized text is claimed.');
   if (failed > 0) warnings.push(`${failed} extracted anchors failed geometric checks.`);
   if (statuses.includes('ambiguous')) warnings.push('One or more extracted elements have ambiguous status.');
@@ -91,8 +92,8 @@ function getPageReport(extraction: ExtractionDocument, reader: ReaderDocument, p
   const states: ReconstructionConfidenceState[] = ['observed'];
   if (page.text_blocks.length > 0 || page.images.length > 0) states.push('extracted');
   if (pageNodes.length > 0) states.push('structured');
-  if (anchors.length > 0 && failed === 0 && notChecked === 0) states.push('checked');
-  if (statuses.includes('ambiguous') || coverage === 'unknown' || coverage === 'mixed_page') states.push('ambiguous');
+  if (anchors.length > 0 && failed === 0 && notChecked === 0 && !ocrCandidate) states.push('checked');
+  if (statuses.includes('ambiguous') || ocrCandidate || coverage === 'unknown' || coverage === 'mixed_page') states.push('ambiguous');
   if (page.text_blocks.length === 0 && page.images.length === 0) states.push('not_processed');
   if (failed > 0) states.push('rejected');
 
@@ -166,7 +167,14 @@ export function buildProgressiveReconstructionReport(
     toc_entries: flattenTocCount(reader),
     pages_requiring_manual_review: pages.filter((page) => page.manual_review_required).length,
   };
-  const status = errors.length > 0 || pages.length !== extraction.page_count ? 'partial' : 'complete';
+  const status =
+    errors.length > 0 ||
+    pages.length !== extraction.page_count ||
+    counts.ocr_candidates > 0 ||
+    confidenceStates.not_processed > 0 ||
+    confidenceStates.rejected > 0
+      ? 'partial'
+      : 'complete';
   return {
     schema_version: '1.0.0',
     book_id: extraction.book_id,

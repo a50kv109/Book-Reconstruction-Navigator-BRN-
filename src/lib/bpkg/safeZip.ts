@@ -181,7 +181,10 @@ function findEocdOffset(zipBuffer: Buffer): number {
   const minOffset = Math.max(0, zipBuffer.length - 65557);
   for (let i = zipBuffer.length - 22; i >= minOffset; i--) {
     if (zipBuffer.readUInt32LE(i) === 0x06054b50) {
-      return i;
+      const commentLen = zipBuffer.readUInt16LE(i + 20);
+      if (i + 22 + commentLen === zipBuffer.length) {
+        return i;
+      }
     }
   }
   return -1;

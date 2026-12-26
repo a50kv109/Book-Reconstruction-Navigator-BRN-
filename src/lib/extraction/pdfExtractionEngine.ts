@@ -24,7 +24,7 @@ import type {
   VerificationStatus,
 } from '../../types/extraction';
 
-export const EXTRACTION_VERSION = '1.1.0';
+export const EXTRACTION_VERSION = '1.1.1';
 
 type PdfJsDoc = Awaited<ReturnType<typeof pdfjsLib.getDocument>['promise']>;
 type PdfJsPage = Awaited<ReturnType<PdfJsDoc['getPage']>>;
@@ -70,6 +70,33 @@ function multiplyCtm(m1: number[], m2: number[]): number[] {
     m1[1] * m2[2] + m1[3] * m2[3],
     m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
     m1[1] * m2[4] + m1[3] * m2[5] + m1[5],
+  ];
+}
+
+function applyAffineTransform(x: number, y: number, m: readonly number[]): [number, number] {
+  return [x * m[0] + y * m[2] + m[4], x * m[1] + y * m[3] + m[5]];
+}
+
+function rectToDisplayBBox(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  viewportTransform: readonly number[],
+): BBox {
+  const corners = [
+    applyAffineTransform(x0, y0, viewportTransform),
+    applyAffineTransform(x1, y0, viewportTransform),
+    applyAffineTransform(x0, y1, viewportTransform),
+    applyAffineTransform(x1, y1, viewportTransform),
+  ];
+  const xs = corners.map((c) => c[0]);
+  const ys = corners.map((c) => c[1]);
+  return [
+    Math.round(Math.min(...xs) * 100) / 100,
+    Math.round(Math.min(...ys) * 100) / 100,
+    Math.round(Math.max(...xs) * 100) / 100,
+    Math.round(Math.max(...ys) * 100) / 100,
   ];
 }
 
@@ -190,8 +217,9 @@ export class TextBlockExtractor {
     pageWidth: number;
     pageHeight: number;
     pageCount: number;
+    viewportTransform: readonly number[];
   }): Promise<{ blocks: ExtractedTextBlock[]; rawText: string }> {
-    const { page, pageIndex, pageWidth, pageHeight, pageCount } = params;
+    const { page, pageIndex, pageWidth, pageHeight, pageCount, viewportTransform } = params;
     const textContent = await page.getTextContent({ includeMarkedContent: false });
 
     const runs: TextRun[] = [];
@@ -209,7 +237,8 @@ export class TextBlockExtractor {
       const ty = t[5];
       const pdfYTop = ty + runHeight * 0.85;
       const pdfYBot = ty - runHeight * 0.18;
-      const bbox = this.normalizer.pdfRectToTopLeft(tx, pdfYBot, tx + runWidth, pdfYTop, pageHeight);
+      const bbox = rectToDisplayBBox(tx, pdfYBot, tx + runWidth, pdfYTop, viewportTransform);
+      const [, baselineDisplayY] = applyAffineTransform(tx, ty, viewportTransform);
 
       let resolvedFontName = rawItem.fontName || 'Unknown';
       try {
@@ -232,7 +261,7 @@ export class TextBlockExtractor {
         y0: bbox[1],
         x1: bbox[2],
         y1: bbox[3],
-        baselineY: Math.round((pageHeight - ty) * 100) / 100,
+        baselineY: Math.round(baselineDisplayY * 100) / 100,
         fontSize,
         fontName: resolvedFontName,
         fontInfo,
@@ -456,11 +485,12 @@ export class ImageExtractor {
     pageWidth: number;
     pageHeight: number;
     pageCount: number;
+    viewportTransform: readonly number[];
     textBlocks: ExtractedTextBlock[];
     outputDir?: string;
     exportFiles: boolean;
   }): Promise<ExtractedImage[]> {
-    const { page, pageIndex, pageWidth, pageHeight, pageCount, textBlocks, outputDir, exportFiles } = params;
+    const { page, pageIndex, pageWidth, pageHeight, pageCount, viewportTransform, textBlocks, outputDir, exportFiles } = params;
     const ops = await page.getOperatorList();
     const images: ExtractedImage[] = [];
 
@@ -479,7 +509,22 @@ export class ImageExtractor {
       } else if (fn === pdfjsLib.OPS.transform && Array.isArray(args) && args.length === 6) {
         ctm = multiplyCtm(ctm, args as number[]);
       } else if (fn === pdfjsLib.OPS.paintImageXObject || fn === pdfjsLib.OPS.paintInlineImageXObject) {
-        const bbox = this.normalizer.ctmToImageBBox(ctm, pageHeight);
+        const displayCtm = multiplyCtm([...viewportTransform], ctm);
+        const [a, b, c, d, e, f] = displayCtm;
+        const corners = [
+          [e, f],
+          [a + e, b + f],
+          [c + e, d + f],
+          [a + c + e, b + d + f],
+        ];
+        const xs = corners.map((pt) => pt[0]);
+        const ys = corners.map((pt) => pt[1]);
+        const bbox: BBox = [
+          Math.round(Math.min(...xs) * 100) / 100,
+          Math.round(Math.min(...ys) * 100) / 100,
+          Math.round(Math.max(...xs) * 100) / 100,
+          Math.round(Math.max(...ys) * 100) / 100,
+        ];
         const bounded = this.normalizer.clampToPage(bbox, pageWidth, pageHeight);
         const normalizedBBox = this.normalizer.normalize(bounded, pageWidth, pageHeight);
 
@@ -612,6 +657,7 @@ export class PageExtractor {
       pageWidth,
       pageHeight,
       pageCount,
+      viewportTransform: viewport.transform,
     });
 
     const images = await this.imageExtractor.extractImages({
@@ -620,6 +666,7 @@ export class PageExtractor {
       pageWidth,
       pageHeight,
       pageCount,
+      viewportTransform: viewport.transform,
       textBlocks: blocks,
       outputDir,
       exportFiles: extractImages,

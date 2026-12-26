@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { BpkgVerificationIssue, BpkgVerifyResult } from '../../types/dualRepresentation';
 import { validateBookPackagePayload } from '../bookPackageValidator';
-import { readSafeZipBuffer, ZipSecurityError, type ZipSecurityLimits } from './safeZip';
+import { readSafeZipBuffer, ZipSecurityError, type ZipExtractedEntry, type ZipSecurityLimits } from './safeZip';
 import { inspectSearchDatabaseBuffer } from './searchIndexBuilder';
 
 const REQUIRED_JSON_FILES = [
@@ -35,36 +35,11 @@ export interface UnpackedBookPackage {
  * Checks: ZIP Slip, symlinks, duplicate entries, zip-bomb ratios, CRC-32, SHA-256 manifest (no self-hash),
  * source.pdf SHA-256 equality, M0.2 schemas + cross-file refs, and SQLite FTS5 integrity.
  */
-export function verifyBookPackageBuffer(
-  archiveBuffer: Buffer,
-  limits?: Partial<ZipSecurityLimits>,
-): BpkgVerifyResult {
+function verifyZipEntries(entries: ZipExtractedEntry[]): {
+  verification: BpkgVerifyResult;
+  byPath: Map<string, Buffer>;
+} {
   const issues: BpkgVerificationIssue[] = [];
-  let entries;
-
-  try {
-    entries = readSafeZipBuffer(archiveBuffer, limits);
-  } catch (err) {
-    const code = err instanceof ZipSecurityError ? err.code : 'INVALID_ZIP';
-    const message = err instanceof Error ? err.message : 'Ошибка чтения ZIP-архива.';
-    issues.push({ severity: 'error', code, message });
-    return {
-      valid: false,
-      zip_security_passed: false,
-      integrity_passed: false,
-      source_pdf_hash_matched: null,
-      schemas_valid: false,
-      strict_schemas_passed: false,
-      search_db_valid: false,
-      search_docs_count: 0,
-      book_id: null,
-      package_profile: null,
-      file_count: 0,
-      uncompressed_bytes: 0,
-      issues,
-    };
-  }
-
   const byPath = new Map(entries.map((e) => [e.path, e.data]));
   const uncompressedBytes = entries.reduce((sum, e) => sum + e.uncompressedSize, 0);
 
@@ -258,7 +233,7 @@ export function verifyBookPackageBuffer(
   }
 
   const hasError = issues.some((i) => i.severity === 'error');
-  return {
+  const verification: BpkgVerifyResult = {
     valid: !hasError,
     zip_security_passed: true,
     integrity_passed: integrityPassed,
@@ -273,22 +248,56 @@ export function verifyBookPackageBuffer(
     uncompressed_bytes: uncompressedBytes,
     issues,
   };
+  return { verification, byPath };
+}
+
+/**
+ * Safely inspects & verifies a `.bpkg` ZIP archive in memory without writing untrusted paths to disk.
+ * Checks: ZIP Slip, symlinks, duplicate entries, zip-bomb ratios, CRC-32, SHA-256 manifest (no self-hash),
+ * source.pdf SHA-256 equality, M0.2 schemas + cross-file refs, and SQLite FTS5 integrity.
+ */
+export function verifyBookPackageBuffer(
+  archiveBuffer: Buffer,
+  limits?: Partial<ZipSecurityLimits>,
+): BpkgVerifyResult {
+  try {
+    const entries = readSafeZipBuffer(archiveBuffer, limits);
+    return verifyZipEntries(entries).verification;
+  } catch (err) {
+    const code = err instanceof ZipSecurityError ? err.code : 'INVALID_ZIP';
+    const message = err instanceof Error ? err.message : 'Ошибка чтения ZIP-архива.';
+    return {
+      valid: false,
+      zip_security_passed: false,
+      integrity_passed: false,
+      source_pdf_hash_matched: null,
+      schemas_valid: false,
+      strict_schemas_passed: false,
+      search_db_valid: false,
+      search_docs_count: 0,
+      book_id: null,
+      package_profile: null,
+      file_count: 0,
+      uncompressed_bytes: 0,
+      issues: [{ severity: 'error', code, message }],
+    };
+  }
 }
 
 /**
  * Unpacks a verified `.bpkg` archive in memory so the server can re-open imported packages safely.
+ * Parses and verifies the ZIP buffer in a single pass.
  */
 export function unpackVerifiedBookPackage(
   archiveBuffer: Buffer,
   limits?: Partial<ZipSecurityLimits>,
 ): UnpackedBookPackage {
-  const verification = verifyBookPackageBuffer(archiveBuffer, limits);
+  const entries = readSafeZipBuffer(archiveBuffer, limits);
+  const { verification, byPath } = verifyZipEntries(entries);
   if (!verification.valid) {
     const first = verification.issues.find((i) => i.severity === 'error');
     throw new Error(first ? `${first.code}: ${first.message}` : 'Пакет .bpkg не прошёл проверку.');
   }
-  const entries = readSafeZipBuffer(archiveBuffer, limits);
-  const byPath = new Map(entries.map((e) => [e.path, e.data]));
   const assets = new Map<string, Buffer>();
   for (const [entryPath, data] of byPath.entries()) {
     if (entryPath.startsWith('assets/') && entryPath.endsWith('.png')) {

@@ -198,3 +198,46 @@ test('rejects corrupted PDF buffers cleanly', async () => {
     () => extractPdfStructure(Buffer.from('%PDF-1.5\n1 0 obj\n<<>>', 'latin1'), { sourceFileName: 'trunc.pdf' }),
   );
 });
+
+test('extracts rotated PDF pages (90, 180, 270) with in-bounds display-space bboxes and passing anchors', async () => {
+  const buildRotatedPdf = (rotateDeg: number): Buffer => {
+    const content = 'BT /F1 18 Tf 50 750 Td (TOPLEFT) Tj ET\n';
+    const objects = [
+      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n',
+      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n',
+      `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Rotate ${rotateDeg} /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj\n`,
+      '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n',
+      `5 0 obj << /Length ${Buffer.byteLength(content)} >> stream\n${content}endstream endobj\n`,
+    ];
+    let pdf = '%PDF-1.4\n';
+    const offsets: number[] = [0];
+    for (const obj of objects) {
+      offsets.push(Buffer.byteLength(pdf));
+      pdf += obj;
+    }
+    const xrefPos = Buffer.byteLength(pdf);
+    pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= objects.length; i++) {
+      pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+    }
+    pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`;
+    return Buffer.from(pdf, 'latin1');
+  };
+
+  for (const rot of [90, 180, 270]) {
+    const res = await extractPdfStructure(buildRotatedPdf(rot), {
+      sourceFileName: `rot_${rot}.pdf`,
+      renderPreviews: false,
+      extractImages: false,
+    });
+    assert.equal(res.pages.length, 1);
+    assert.equal(res.pages[0].rotation, rot);
+    assert.equal(res.pages[0].text_blocks.length, 1);
+    const blk = res.pages[0].text_blocks[0];
+    assert.equal(blk.text, 'TOPLEFT');
+    assert.equal(blk.anchor_check, 'passed', `Expected passing anchor for /Rotate ${rot}, got ${JSON.stringify(blk.anchor_issues)}`);
+    assert.ok(blk.bbox[0] >= 0 && blk.bbox[1] >= 0);
+    assert.ok(blk.bbox[2] <= res.pages[0].page_width && blk.bbox[3] <= res.pages[0].page_height);
+    assert.ok(blk.normalized_bbox[2] > blk.normalized_bbox[0] && blk.normalized_bbox[3] > blk.normalized_bbox[1]);
+  }
+});

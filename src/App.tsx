@@ -569,7 +569,7 @@ export default function App() {
               <ProcessingView
                 files={files}
                 filesLoading={catalogLoading}
-                maxPdfSizeMb={health?.maxPdfSizeMb ?? 25}
+                maxPdfSizeMb={health?.maxPdfSizeMb ?? 50}
                 testBookGeneratorEnabled={health?.testBookGeneratorEnabled ?? false}
                 initialTab={processingInitialTab}
                 onUploaded={handlePdfUploaded}
@@ -600,7 +600,7 @@ export default function App() {
 
       <AddBookModal
         open={addBookOpen}
-        maxPdfSizeMb={health?.maxPdfSizeMb ?? 25}
+        maxPdfSizeMb={health?.maxPdfSizeMb ?? 50}
         onClose={() => setAddBookOpen(false)}
         onPdfUploaded={handlePdfUploaded}
         onBpkgImported={() => {

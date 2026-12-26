@@ -40,6 +40,14 @@ try {
   assert.match(homeHtml, /<div id="root"><\/div>/, 'production frontend shell should be present');
   assert.match(homeHtml, /<script[^>]+src="\/assets\//, 'production frontend bundle should be linked');
 
+  const health = await json('/api/health');
+  assert.equal(health.status, 'ok');
+  assert.notEqual(health.version, '0.1.0-bootstrap', 'health version should come from package.json');
+
+  const missingApi = await fetch(`${url}/api/does-not-exist-brn-smoke`, { headers });
+  assert.equal(missingApi.status, 404, 'unknown /api routes must return 404 JSON instead of SPA HTML');
+  assert.match(missingApi.headers.get('content-type') || '', /application\/json/);
+
   const upload = new FormData();
   upload.append('file', new Blob([pdfBytes], { type: 'application/pdf' }), path.basename(pdfPath));
   const uploaded = await json('/api/intake/upload', { method: 'POST', body: upload });
@@ -131,6 +139,11 @@ try {
   assert.equal(readerAfterImport.reader.source_available, true);
   assert.equal(readerAfterImport.reader.source_sha256, uploaded.document.sha256);
   assert.ok(readerAfterImport.reader.blocks.some((block) => block.anchor?.page_index === 0));
+  const previewAfterImport = await fetch(`${fresh.ready.url}/api/extraction/results/${bookId}/pages/0/preview`, {
+    headers: { 'x-brn-session-token': fresh.sessionToken },
+  });
+  assert.equal(previewAfterImport.status, 200, 'restored book should render page 0 preview PNG');
+  assert.match(previewAfterImport.headers.get('content-type') || '', /image\/png/);
   const searchAfterImport = await freshJson(`/api/reader/${bookId}/search?q=${encodeURIComponent('Ньютона')}`);
   assert.ok(searchAfterImport.hits.length > 0);
   const sourceAfterImport = await fetch(`${fresh.ready.url}/api/reader/${bookId}/source.pdf`, {

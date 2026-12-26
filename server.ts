@@ -112,7 +112,40 @@ const READER_CACHE_FORMAT = '1.4.0';
 
 const BOOK_ID_RE = /^book_[a-f0-9]{16,64}$/;
 const PAGE_INDEX_RE = /^\d{1,4}$/;
-const ASSET_FILE_RE = /^page_\d{3}_img_\d+\.png$/;
+const ASSET_FILE_RE = /^page_\d{3,5}_img_\d+\.png$/;
+
+function readAppVersion(): string {
+  try {
+    const pkgPath = path.resolve(RUNTIME_PATHS.resourcesDir, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { version?: unknown };
+      if (typeof pkg.version === 'string' && pkg.version.trim()) return pkg.version.trim();
+    }
+  } catch {
+    // Fallback below
+  }
+  return '0.1.0-m1.5';
+}
+
+function atomicWriteFileSync(targetPath: string, data: string | Buffer, encoding?: BufferEncoding): void {
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  const tempPath = `${targetPath}.${randomUUID()}.tmp`;
+  try {
+    if (typeof data === 'string') {
+      fs.writeFileSync(tempPath, data, encoding ?? 'utf8');
+    } else {
+      fs.writeFileSync(tempPath, data);
+    }
+    fs.renameSync(tempPath, targetPath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
+    } catch {
+      // Ignore cleanup error
+    }
+    throw err;
+  }
+}
 const ALLOWED_NODE_KINDS = new Set<ReaderBlockKind>([
   'heading',
   'paragraph',
@@ -211,9 +244,7 @@ function saveReconstructionReport(
   if (!BOOK_ID_RE.test(extraction.book_id) || !isInsideDir(reportPath, EXTRACTIONS_DIR)) {
     throw new Error('Недопустимый путь Reconstruction Report.');
   }
-  const tempPath = `${reportPath}.tmp`;
-  fs.writeFileSync(tempPath, JSON.stringify(report, null, 2), 'utf8');
-  fs.renameSync(tempPath, reportPath);
+  atomicWriteFileSync(reportPath, JSON.stringify(report, null, 2), 'utf8');
   return report;
 }
 
@@ -248,7 +279,14 @@ async function restoreImportedExtraction(
 
   const tempDir = path.resolve(EXTRACTIONS_DIR, `.import-${randomUUID()}`);
   try {
-    const recovery = await rebuildExtractionFromPackageSource(unpacked, tempDir);
+    fs.mkdirSync(tempDir, { recursive: true });
+    const tempSourcePdfPath = path.resolve(tempDir, '.source.pdf');
+    fs.writeFileSync(tempSourcePdfPath, unpacked.sourcePdfBuffer);
+    const recovery = await rebuildExtractionFromPackageSource(unpacked, tempDir, {
+      renderPreviews: true,
+      sourcePdfPath: tempSourcePdfPath,
+    });
+    if (fs.existsSync(tempSourcePdfPath)) fs.unlinkSync(tempSourcePdfPath);
     if (recovery.status !== 'restored' || !recovery.extraction) {
       return { status: 'incomplete', reason: recovery.reason };
     }
@@ -314,12 +352,12 @@ async function getOrBuildReaderArtifacts(bookId: string): Promise<{
   });
 
   const { buffer: dbBuffer } = buildSearchDatabaseBuffer(readerDoc);
-  fs.writeFileSync(
+  atomicWriteFileSync(
     readerCachePath,
     JSON.stringify({ ...readerDoc, _cache_format: READER_CACHE_FORMAT }, null, 2),
     'utf8',
   );
-  fs.writeFileSync(searchDbPath, dbBuffer);
+  atomicWriteFileSync(searchDbPath, dbBuffer);
   saveReconstructionReport(extraction, readerDoc);
 
   return { extraction, readerDoc, searchDbPath };
@@ -415,7 +453,7 @@ function readIndex(): StoredPdfRecord[] {
 
 function writeIndex(records: StoredPdfRecord[]): void {
   ensureStorageDir();
-  fs.writeFileSync(INDEX_FILE, JSON.stringify(records, null, 2), 'utf8');
+  atomicWriteFileSync(INDEX_FILE, JSON.stringify(records, null, 2), 'utf8');
 }
 
 function stripInternalRecord(record: StoredPdfRecord): PdfDocumentRecord {
@@ -584,7 +622,7 @@ async function startServer() {
     res.json({
       status: 'ok',
       service: 'book-to-app-factory-workspace',
-      version: '0.1.0-bootstrap',
+      version: readAppVersion(),
       runtime: `Node.js ${process.version} / Express`,
       uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
       maxPdfSizeMb: MAX_PDF_SIZE_MB,
@@ -1099,9 +1137,10 @@ async function startServer() {
     }
     try {
       const extraction = loadExtractionForBook(bookId);
-      const pageRotation = extraction?.pages?.[pageIndex]?.rotation ?? 0;
+      const rawRot = extraction?.pages?.[pageIndex]?.rotation ?? 0;
+      const isDisplaySpace = Boolean(extraction?.extraction_version && extraction.extraction_version !== '1.1.0');
       const cropped = cropPngByNormalizedBBox(fs.readFileSync(filePath), [x0, y0, x1, y1], {
-        rotationDeg: pageRotation,
+        rotationDeg: isDisplaySpace ? 0 : rawRot,
         paddingPx: pad,
       });
       res.setHeader('Content-Type', 'image/png');
@@ -1263,8 +1302,8 @@ async function startServer() {
         res.status(400).json({ error: 'Недопустимый путь сохранения пакета.' });
         return;
       }
-      fs.writeFileSync(outPkgPath, archiveBuffer);
-      fs.writeFileSync(outMetaPath, JSON.stringify(summary, null, 2), 'utf8');
+      atomicWriteFileSync(outPkgPath, archiveBuffer);
+      atomicWriteFileSync(outMetaPath, JSON.stringify(summary, null, 2), 'utf8');
 
       res.status(201).json({ package: summary });
     } catch (err) {
@@ -1318,7 +1357,7 @@ async function startServer() {
     uploadBpkg.single('file')(req, res, async (err: unknown) => {
       if (err) {
         if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
-          res.status(413).json({ error: 'Размер архива .bpkg превышает лимит (80 МБ).' });
+          res.status(413).json({ error: `Размер архива .bpkg превышает лимит (${Math.round(MAX_BPKG_SIZE_BYTES / (1024 * 1024))} МБ).` });
           return;
         }
         res.status(400).json({ error: 'Не удалось прочитать загружаемый файл .bpkg.' });
@@ -1409,7 +1448,7 @@ async function startServer() {
           warning_count: unpacked.verification.issues.filter((i) => i.severity === 'warning').length,
           error_count: unpacked.verification.issues.filter((i) => i.severity === 'error').length,
         };
-        fs.writeFileSync(
+        atomicWriteFileSync(
           path.resolve(PACKAGES_DIR, `${bookId}.meta.json`),
           JSON.stringify(metaSummary, null, 2),
           'utf8',
@@ -1483,6 +1522,11 @@ async function startServer() {
       return;
     }
     next(err);
+  });
+
+  // Explicit JSON 404 for unknown /api routes (avoid serving SPA index.html)
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
   });
 
   if (process.env.NODE_ENV === 'production') {

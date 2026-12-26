@@ -89,6 +89,7 @@ test('desktop session token, cookie parsing, and loopback origin validation work
 
   assert.equal(parseCookieValue('foo=bar; brn_desktop_session=tok_42; x=1', 'brn_desktop_session'), 'tok_42');
   assert.equal(parseCookieValue('foo=bar', 'brn_desktop_session'), null);
+  assert.equal(parseCookieValue('brn_desktop_session=%E0%A4%A', 'brn_desktop_session'), null);
 
   assert.equal(isAllowedLoopbackOrigin('http://127.0.0.1:45123', 45123), true);
   assert.equal(isAllowedLoopbackOrigin('http://localhost:45123', 45123), true);

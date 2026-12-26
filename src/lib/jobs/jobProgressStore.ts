@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { PageCoverageClass } from '../extraction/textCoverageRouter';
@@ -92,7 +93,7 @@ export function saveJobProgress(jobsBaseDir: string, state: JobProgressState): J
   state.updated_at = new Date().toISOString();
   const filePath = resolveJobProgressPath(jobsBaseDir, state.book_id);
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  const tmpPath = `${filePath}.tmp`;
+  const tmpPath = `${filePath}.${randomUUID()}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(state, null, 2), 'utf8');
   fs.renameSync(tmpPath, filePath);
   return state;

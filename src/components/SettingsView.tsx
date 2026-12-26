@@ -110,7 +110,7 @@ export function SettingsView({ settings, health, onUpdateSettings }: SettingsVie
             <div className="flex items-center justify-between py-2.5">
               <dt className="text-[#525d6b]">Максимальный размер PDF</dt>
               <dd className="font-mono text-[#161b22] tabular-nums">
-                {health ? `${health.maxPdfSizeMb} МБ` : '25 МБ'}
+                {health ? `${health.maxPdfSizeMb} МБ` : '50 МБ'}
               </dd>
             </div>
             <div className="flex items-center justify-between py-2.5">

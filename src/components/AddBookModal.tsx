@@ -119,13 +119,21 @@ export function AddBookModal({
       });
       const data = (await response.json()) as {
         package?: { book_id: string; file_name: string };
+        readerAvailable?: boolean;
+        readerRestoration?: { status?: 'restored' | 'incomplete'; reason?: string };
         error?: string;
       };
       if (!response.ok || !data.package) {
         setError(data.error ?? 'Архив .bpkg не прошёл проверку целостности.');
         return;
       }
-      setImportedMsg(`Пакет ${data.package.file_name} проверен и добавлен в библиотеку.`);
+      if (data.readerRestoration?.status === 'incomplete' || data.readerAvailable === false) {
+        setImportedMsg(
+          `Пакет ${data.package.file_name} проверен и добавлен, но полный Reader не восстановлен: ${data.readerRestoration?.reason ?? 'пакет не содержит source.pdf.'}`,
+        );
+      } else {
+        setImportedMsg(`Пакет ${data.package.file_name} проверен, Reader восстановлен и книга добавлена в библиотеку.`);
+      }
       onBpkgImported();
     } catch {
       setError('Сетевая ошибка при импорте пакета .bpkg.');

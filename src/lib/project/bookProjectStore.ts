@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {
@@ -249,7 +250,7 @@ export function saveBookProject(
   const filePath = resolveProjectFile(projectsBaseDir, bookId);
   const dir = path.dirname(filePath);
   fs.mkdirSync(dir, { recursive: true });
-  const tmpFile = `${filePath}.tmp`;
+  const tmpFile = `${filePath}.${randomUUID()}.tmp`;
   fs.writeFileSync(tmpFile, JSON.stringify(updated, null, 2), 'utf8');
   fs.renameSync(tmpFile, filePath);
   return updated;

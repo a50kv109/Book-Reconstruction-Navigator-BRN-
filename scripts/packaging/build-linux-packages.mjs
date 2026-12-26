@@ -65,6 +65,7 @@ function stageCommonPayload(targetPayloadDir, runtimePackages) {
     ['examples/fixtures', 'examples/fixtures'],
     ['desktop/assets', 'desktop/assets'],
     ['desktop/launcher', 'desktop/launcher'],
+    ['package.json', 'package.json'],
     ['LICENSE', 'LICENSE'],
     ['THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_NOTICES.md'],
   ];
@@ -194,6 +195,7 @@ exec "$BRN_RESOURCES_DIR/runtime/node" "$BRN_RESOURCES_DIR/desktop/launcher/brn-
   // DEBIAN control files
   const debianDir = path.join(debStage, 'DEBIAN');
   fs.mkdirSync(debianDir, { recursive: true });
+  fs.chmodSync(debianDir, 0o755);
   const controlText = [
     'Package: book-reconstruction-navigator',
     `Version: ${debVersion}`,
@@ -210,7 +212,8 @@ exec "$BRN_RESOURCES_DIR/runtime/node" "$BRN_RESOURCES_DIR/desktop/launcher/brn-
     ' BookPackage (.bpkg) archives.',
     '',
   ].join('\n');
-  fs.writeFileSync(path.join(debianDir, 'control'), controlText, 'utf8');
+  fs.writeFileSync(path.join(debianDir, 'control'), controlText, { encoding: 'utf8', mode: 0o644 });
+  fs.chmodSync(path.join(debianDir, 'control'), 0o644);
 
   const postinst = `#!/bin/sh
 set -e
@@ -225,6 +228,7 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
 fi
 `;
   fs.writeFileSync(path.join(debianDir, 'postinst'), postinst, { mode: 0o755 });
+  fs.chmodSync(path.join(debianDir, 'postinst'), 0o755);
 
   // Explicitly NEVER delete ~/.local/share/brn or ~/.config/brn on remove/purge
   const postrm = `#!/bin/sh
@@ -238,6 +242,7 @@ fi
 # User data under ~/.local/share/brn and ~/.config/brn is intentionally preserved.
 `;
   fs.writeFileSync(path.join(debianDir, 'postrm'), postrm, { mode: 0o755 });
+  fs.chmodSync(path.join(debianDir, 'postrm'), 0o755);
 
   const debOutput = path.join(outPackagesDir, `brn_${debVersion}_amd64.deb`);
   console.log('5) Building .deb package via dpkg-deb...');

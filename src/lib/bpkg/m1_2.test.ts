@@ -19,6 +19,7 @@ import { unpackVerifiedBookPackage, verifyBookPackageBuffer } from './bpkgReader
 import { rebuildExtractionFromPackageSource } from './readerRecovery';
 import { crc32, createSafeZipBuffer, readSafeZipBuffer, ZipSecurityError } from './safeZip';
 import { loadBookProject, saveBookProject } from '../project/bookProjectStore';
+import { buildProgressiveReconstructionReport } from '../reconstruction/reconstructionReport';
 
 const FIXTURE_PDF_PATH = path.resolve(process.cwd(), 'examples', 'fixtures', 'intro_mechanics_test_book.pdf');
 const FIXTURE_SHA256 = '15d6c47d88431813b568e2c05af3230c6e6a0b23ae2058041157082e514102b6';
@@ -416,4 +417,66 @@ test('M1.2: Book Project & User Data persist separately and survive re-extractio
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('Regression: BookPackage keeps "und" when language is undetermined, safeZip ignores fake EOCD in comment, and Reconstruction Report flags corrupted text layers honestly', () => {
+  // 1. Undetermined language must stay "und" (not silently rewritten to "ru")
+  const extraction = loadFixtureExtraction();
+  const pdfBuf = fs.readFileSync(FIXTURE_PDF_PATH);
+  const undExtraction: ExtractionDocument = {
+    ...extraction,
+    summary: { ...extraction.summary, detected_languages: [] },
+  };
+  const undReader = buildReaderDocument(undExtraction);
+  const { archiveBuffer } = buildBookPackageArchive({
+    extraction: undExtraction,
+    readerDoc: undReader,
+    sourcePdfBuffer: pdfBuf,
+    packageProfile: 'full',
+  });
+  const unpacked = unpackVerifiedBookPackage(archiveBuffer);
+  assert.equal(unpacked.manifest.language, 'und');
+  assert.deepEqual(unpacked.manifest.languages, ['und']);
+
+  // 2. safeZip ignores bogus EOCD bytes inside trailing ZIP comment
+  const validZip = createSafeZipBuffer([{ path: 'manifest.json', data: Buffer.from('{}') }]);
+  const fakeComment = Buffer.from('PK\x05\x06' + 'x'.repeat(20), 'latin1');
+  const commentedZip = Buffer.from(validZip);
+  commentedZip.writeUInt16LE(fakeComment.length, commentedZip.length - 2);
+  const withComment = Buffer.concat([commentedZip, fakeComment]);
+  const parsedEntries = readSafeZipBuffer(withComment);
+  assert.equal(parsedEntries.length, 1);
+  assert.equal(parsedEntries[0].path, 'manifest.json');
+
+  // 3. Reconstruction report marks corrupted_text_layer as ambiguous (NOT checked) and status as partial
+  const corruptExtraction: ExtractionDocument = {
+    ...extraction,
+    page_count: 1,
+    pages: [
+      {
+        ...extraction.pages[0],
+        page_index: 0,
+        has_text_layer: true,
+        raw_text: 'Текст \u0000\u0000\u0000\uFFFD\uFFFD\uFFFD повреждён',
+        text_blocks: [
+          {
+            ...extraction.pages[0].text_blocks[0],
+            text: 'Текст \u0000\u0000\u0000\uFFFD\uFFFD\uFFFD повреждён',
+            verification_status: 'verified',
+            anchor_check: 'passed',
+            anchors: [{ anchor_type: 'page_anchor', page_index: 0 }],
+          },
+        ],
+        images: [],
+      },
+    ],
+  };
+  const corruptReader = buildReaderDocument(corruptExtraction);
+  const report = buildProgressiveReconstructionReport(corruptExtraction, corruptReader);
+  assert.equal(report.status, 'partial');
+  assert.equal(report.pages[0].coverage_classification, 'corrupted_text_layer');
+  assert.equal(report.pages[0].ocr_candidate, true);
+  assert.ok(report.pages[0].states.includes('ambiguous'));
+  assert.equal(report.pages[0].states.includes('checked'), false);
+  assert.ok(report.pages[0].warnings.some((w) => /Corrupted text layer/i.test(w)));
 });
