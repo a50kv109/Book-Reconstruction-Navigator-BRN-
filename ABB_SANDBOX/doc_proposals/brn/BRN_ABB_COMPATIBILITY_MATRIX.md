@@ -18,8 +18,8 @@
 | Capability | Уровень | Обязательные файлы и требования при объявлении | Поведение ABB при отсутствии |
 | :--- | :---: | :--- | :--- |
 | `source_pdf` | `MIN` | `source.pdf` (`STORE`, `%PDF-`, совпадение SHA-256) | **`REJECT_MISSING_SOURCE_PDF`** |
-| `full_text` | `MIN` | `content/book-source.json` (`text_truncation_policy: "never_truncate"`) | **`REJECT_TRUNCATED_TEXT`** |
-| `toc` | `MIN` | `toc.json` (непустые `title`, валидные `node_id`) | **`REJECT_MISSING_REQUIRED_FILE`** |
+| `full_text` | `MIN` | `content/book-source.json` (`never_truncate`, `raw_text_hash` + `quote_hash`) | **`REJECT_TRUNCATED_TEXT`** / **`REJECT_RAW_TEXT_HASH_MISMATCH`** |
+| `toc` | `MIN` | `toc.json` (непустые `title`, устойчивые `node_id`) | **`REJECT_MISSING_REQUIRED_FILE`** |
 | `page_map` | `MIN` | `navigation/page-map.json` (ровно `page_count` записей `0..N-1`) | **`REJECT_MISSING_REQUIRED_FILE`** |
 | `search_fts5` | `OPT` (`MIN`/`FULL`) | `search.db` (`STORE`, SQLite FTS5 v1.1.0: `metadata`, `documents`, `search_fts`) | ABB либо индексирует `book-source.json` (`OD-03`), либо отключает поиск с уведомлением |
 | `tables_structured` / `tables_crops` | `FULL` *(Stage 2)* | `structures/tables.json` / `assets/tables/*` | В `minimal` — заглушки `structure_ref.parse_state = "absent"` |

@@ -8,7 +8,9 @@
 
 ## 1. Назначение документа
 
-Этот документ определяет **входной потребительский контракт ABB** — что именно Android Book Builder (Станок № 2) требует от входящего `.bpkg`, что принимает как опциональное и как трактует пограничные состояния, не создавая жёсткой привязки к внутреннему коду BRN.
+Этот документ определяет **входной потребительский контракт ABB** — что именно Android Book Builder (Станок № 2) требует от входящего `.bpkg`, что принимает как опциональное и как трактует пограничные состояния, не создавая жёсткой привязки к внутреннему коду конкретного производителя.
+
+> **Принцип независимости от производителя:** производителем `.bpkg` **не обязан быть BRN**. Совместимый пакет может сформировать BRN, отдельный агент (Gemini / ChatGPT), специализированный математический реконструктор или человек через редакторские инструменты — все они идентифицируются через `producer` и оцениваются исключительно по общему контракту `.bpkg`.
 
 > **Граница:** документ описывает только контракт данных и поведение приёмщика ABB. Реализация Android-проекта, `Room`, `book_content.db` и `BNE` относится к будущему коду ABB (`DEFERRED`).
 
@@ -56,39 +58,44 @@ ABB разделяет допуск контейнера к сборке и ка
 - Карта `paths{}` в `package-meta.json` должна перечислять фактические относительные пути присутствующих файлов пакета (ABB использует `paths{}` как канонический индекс местоположений).
 - Неизвестная активная/обязательная capability **никогда не игнорируется** (`REJECT_UNSUPPORTED_CAPABILITY`).
 
-### 3.4. Текст, роли и специальные объекты (`content/book-source.json`)
-- **Два текстовых слоя:**
+### 3.4. Текст, целостность блока, роли и специальные объекты (`content/book-source.json`)
+- **Два текстовых слоя и хеш блока:**
   - `effective_text` (`string | null`) — канонический текст для чтения (reflow), полнотекстовой индексации на стороне ABB и показа пользователю;
-  - `raw_text` (`string | null`) — исходный неизменённый текст PDF-слоя/OCR без дефисной склейки и обрезки; **обязателен и не-null**, если блок имеет `text_anchor` с `quote_hash_algorithm: "sha256_exact_utf8"`.
+  - `raw_text` (`string | null`) — исходный неизменённый текст PDF-слоя/OCR без дефисной склейки и обрезки; **обязателен и не-null**, если блок имеет `raw_text_hash != null` или `text_anchor` с `target_text_layer: "raw_text"`;
+  - `raw_text_hash` (`64-hex sha256 | null`) — полный `SHA-256` точных байтов **UTF-8 всего `raw_text`** блока (`sha256_exact_utf8`, наследует `computeFullQuoteHash` BRN); при `raw_text === null` или пустом `""` обязан быть `null`;
   - `text_truncation_policy` обязан быть `"never_truncate"` (полный текст каждой единицы чтения присутствует без лимита 320 символов).
 - **`role_tag`:** обязательное не-nullable значение (`"body"`, `"running_header"`, `"running_footer"`, `"page_number"`, `"footnote"`, `"margin_note"`, `"epigraph"`, `"front_matter"`, `"back_matter"`, `"object"`). ABB скрывает `"running_header"` / `"running_footer"` / `"page_number"` из основного reflow-потока по умолчанию.
 - **Таблицы и формулы в `minimal` (Q4):**
   - При `completeness_tier: "minimal"` ABB не требует и не ожидает `structures/tables.json` или `structures/formulas.json`.
   - Такие блоки содержат `structure_ref: { kind, ref_id, file: null, entry_present: false, parse_state: "absent" }`, полный текст `effective_text`/`raw_text` и `anchors[]`.
-  - Опциональные эвристики Станка № 1 (`x_brn_table_summary`, `x_brn_latex_hint`) допускаются только под префиксом `x_brn_*` и **не** подменяют верифицированную структуру уровня `FULL`.
+  - Опциональные эвристики производителя (`x_brn_table_summary`, `x_brn_latex_hint`) допускаются только под префиксом `x_*` и **не** подменяют верифицированную структуру уровня `FULL`.
   - На основании `parse_state: "absent"` ABB честно отображает текст блока / заглушку структуры со ссылкой перехода на `source.pdf` (`region_anchor`).
 - **Иллюстрации (`figure` / `scheme`):**
   - В `minimal` пути к встроенным изображениям передаются через стандартное поле `asset_refs[]` (`["assets/page_001_img_0.png"]`), а подпись (при наличии) — через опциональное поле `caption: string | null`. В `FULL` дополнительно подключается `assets/catalog.json`.
 
-### 3.5. Привязка к оригиналу (`anchors[]` и `quote_hash`, Q3 / D-04)
+### 3.5. Привязка к оригиналу (`anchors[]`) и фрагментный `quote_hash` (`Q3 / D-04`)
 - `anchors[].kind`: `"page_anchor" | "region_anchor" | "text_anchor"`.
 - `region_anchor`: координаты в `display_normalized_top_left` (`0 <= x0 < x1 <= 1`, `0 <= y0 < y1 <= 1`), `page_index`, `segment_index`, опционально `printed_page_label`.
-- `text_anchor`: `page_index`, `char_start`, `char_end`, `quote_hash` (64-hex SHA-256 от **точного UTF-8 среза `raw_text.slice(char_start, char_end)`**), `quote_hash_algorithm: "sha256_exact_utf8"`, опционально `source_block_id`, `segment_index`, `printed_page_label`.
-- Требуемая поправка к `17_PRODUCTION_BOOKPACKAGE_SPECIFICATION_V1.md` §4.2: заменить формулировку «от нормализованного фрагмента» на «от точного UTF-8 среза `raw_text` (`sha256_exact_utf8`)» — в соответствии с принятым решением владельца `D-04`.
+- `text_anchor` (адресация конкретного фрагмента/цитаты, **не заменяющая** `blocks[].raw_text_hash`):
+  - `page_index`, `char_start`, `char_end`, `quote_hash` (`64-hex SHA-256` от точного **UTF-8 среза `targetText.slice(char_start, char_end)`** без нормализации), `quote_hash_algorithm: "sha256_exact_utf8"`, `target_text_layer?: "raw_text" | "effective_text"` (по умолчанию `"raw_text"`), опционально `source_block_id`, `segment_index`, `printed_page_label`.
+  - Если `raw_text === null`, производитель не создаёт `text_anchor` по `raw_text` (использует `region_anchor` + `page_anchor`, либо при утверждении владельца — явный `target_text_layer: "effective_text"`).
+  - В M0.2 `nodes.json` сохраняется legacy `32-hex` `computeQuoteHash`.
+- Требуемая поправка к `17_PRODUCTION_BOOKPACKAGE_SPECIFICATION_V1.md` §4.2: заменить формулировку «от нормализованного фрагмента» на «от точного UTF-8 среза целевого текста (`sha256_exact_utf8`) с отделением от блочного `raw_text_hash`».
 
 ### 3.6. `StatusEnvelope` (`A2` / `A3`)
-ABB читает 4-компонентный статус на блоках, элементах паспорта и будущих структурах:
-- `reliability_status`: `"RECOGNIZED" | "CHECKED" | "RECONSTRUCTED" | "UNCERTAIN" | "LOST"`;
-- `processing_state`: `"PROCESSED" | "NOT_PROCESSED" | "EXTRACTION_ERROR" | "OCR_REQUIRED" | "OCR_ERROR" | "RECONCILIATION_ORPHANED"`;
-- `auto_check`: `{ status, checks[], checked_at }`;
-- `human_verification`: `{ status, verified_at, reviewer_role, basis_source_id?, note }` (при `CHECKED` обязательны `PROCESSED` + `confirmed` + `verified_at != null`; без ФИО/email — только роль `reviewer_role`).
+ABB читает 3 ортогональных измерения внутри `StatusEnvelope`:
+- `processing_state`: `"PROCESSED" | "NOT_PROCESSED" | "EXTRACTION_ERROR" | "OCR_REQUIRED" | "OCR_ERROR" | "RECONCILIATION_ORPHANED"` + `auto_check`: `{ status, checks[], checked_at }`;
+- `human_verification`: `{ status, verified_at, reviewer_role, basis_source_id?, note }` (без ФИО/email — только роль `reviewer_role`);
+- `reliability_status`: `"RECOGNIZED" | "CHECKED" | "RECONSTRUCTED" | "UNCERTAIN" | "LOST"`.
+- **Односторонняя импликация `CHECKED` (не `⇔`!) и обработка противоречий:**
+  - `CHECKED => (processing_state == "PROCESSED" && human_verification.status == "confirmed" && human_verification.verified_at != null)` — необходимые условия, но их выполнение **не** переводит автоматически `LOST` или `RECONSTRUCTED` в `CHECKED`;
+  - При `auto_check.status == "failed"` статус `CHECKED` отклоняется (`REJECT_STATUS_INVARIANT`); при `auto_check.status == "warning"` фиксируется `WARN_STATUS_CONTRADICTION`; `LOST` при техн. ошибке или `RECOGNIZED` при `rejected` отклоняются (`REJECT_STATUS_INVARIANT`).
 
-### 3.7. Устойчивые `node_id` и переоткрытие книги
-- Последовательные порядковые ID вида `p{page}_b{idx}` запрещены в целевом релизе v1.0: во всех слоях (`nodes.json`, `toc.json`, `book-source.json`, `page-map.json`, `search.db`) используются детерминированные ID с префиксами (`sec_`, `blk_`, `tbl_`, `frm_`, `fig_`).
-- Для сохранения закладок и прогресса чтения при небольших правках книги в ревизии `package_revision > 1` ABB опирается на:
-  1. устойчивый `node_id` из текущего выпуска;
-  2. таблицу переадресации `navigation/id-aliases.json` (`FULL` / будущий функционал, `DEFERRED`);
-  3. резервный поиск позиции по паре `(page_index, quote_hash)` / ближайшему `region_anchor` на странице, если `node_id` не найден и алиаса нет.
+### 3.7. Устойчивые `node_id`, Page-Anchored Book Model и переоткрытие книги
+- Контракт опирается на **Page-Anchored Book Model**: идентичность объекта (`node_id`), адрес в оригинале (`anchors[]`), содержимое (`raw_text`/`effective_text`) и доказательство привязки (`StatusEnvelope` + `raw_text_hash`/`quote_hash`) являются четырьмя отдельными характеристиками.
+- Последовательные порядковые ID вида `p{page}_b{idx}` запрещены в целевом релизе v1.0; во всех слоях (`nodes.json`, `toc.json`, `book-source.json`, `page-map.json`, `search.db`) используются детерминированные ID с префиксами (`sec_`, `blk_`, `tbl_`, `frm_`, `fig_`), построенные по структурно-геометрическому ключу (`page_index`, квантованный `bbox`, `kind`), а **не** только по хешу текста (чтобы правка опечаток OCR и изменение соседних блоков не ломали ID).
+- При `package_revision > 1` производитель сохраняет прежние `node_id` для 1:1 совпавших объектов и фиксирует `split`/`merge` в `navigation/id-aliases.json` (`FULL` / `DEFERRED`).
+- Для сохранения закладок и прогресса чтения в `Room` ABB хранит многофакторный якорь `{ node_id, source_pdf_sha256, page_index, printed_page_label, bbox, raw_text_hash, quote_hash, text_excerpt }` и восстанавливает позицию по цепочке: (1) `node_id` → (2) `navigation/id-aliases.json` → (3) `raw_text_hash`/`quote_hash` + `printed_page_label` → (4) пространственное перекрытие `bbox IoU` на странице `page_index` (если текст был отредактирован).
 
 ### 3.8. Геометрия страниц (`navigation/page-map.json`)
 - `coverage_class`: `"text_layer" | "ocr_layer" | "hybrid" | "image_only" | "blank" | "unprocessed"`.
@@ -117,4 +124,5 @@ ABB читает 4-компонентный статус на блоках, эл
 Следующие элементы зафиксированы как совместимый задел и **не** проверяются в текущем `production_lite + minimal`:
 - **Уровень `FULL` (Этап 2 BRN):** `structures/tables.json`, `structures/formulas.json`, `assets/catalog.json`, `provenance/source-mapping.json`, `navigation/id-aliases.json`.
 - **Уровень `EXT`:** `content/relations-ext.json` (отдельный путь без поломки M0.2 `relations.json`), `concepts.json`, `indexes.json`, `corrections-summary.jsonl`, `quality-report.json`, `book.md`.
+- **Опциональный `Typography Profile`:** `font_catalog`, `page_typography`, `block_typography` (с честным различением встроенных шрифтов цифрового PDF и визуальной оценки для сканов; ABB сохраняет право подмены недоступного шрифта).
 - **Android runtime ABB:** импорт во внутреннюю SQLite `book_content.db`, `Room` (`bookmarks`, `notes`, `reading_progress`), нативный `PdfRenderer` / BNE, компиляция APK.
