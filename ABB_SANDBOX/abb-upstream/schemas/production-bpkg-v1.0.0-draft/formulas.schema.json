@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.android-book-builder.invalid/production-bpkg/1.0.0-draft/formulas.schema.json",
+  "title": "structures/formulas.json (Draft 1.0.0)",
+  "description": "DRAFT / PROPOSED structured formulas with untruncated raw text, honest math_format, and crop fallback.",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x_[a-z0-9_]+$": {}
+  },
+  "required": ["schema_version", "book_id", "formulas"],
+  "properties": {
+    "schema_version": { "$ref": "common.defs.schema.json#/$defs/semver" },
+    "book_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+    "formulas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x_[a-z0-9_]+$": {}
+        },
+        "required": [
+          "formula_id",
+          "node_id",
+          "equation_number",
+          "display_mode",
+          "raw_text",
+          "math_format",
+          "asset_crop_path",
+          "anchors",
+          "status"
+        ],
+        "properties": {
+          "formula_id": {
+            "$ref": "common.defs.schema.json#/$defs/nodeId",
+            "description": "Internal stable formula ID (matches primary block node_id)."
+          },
+          "node_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+          "equation_number": {
+            "type": ["string", "null"],
+            "description": "Printed formula number from the book (e.g. \"(4.12)\"), distinct from internal formula_id."
+          },
+          "text_anchor_node_id": {
+            "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/nodeId" }, { "type": "null" }],
+            "description": "Optional link to primary place in normalized text (defaults to node_id)."
+          },
+          "mention_node_ids": {
+            "type": "array",
+            "items": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+            "description": "Repeated mentions in body text or end-of-book formula index referencing this same formula object (do not duplicate)."
+          },
+          "display_mode": { "type": "string", "enum": ["block", "inline"] },
+          "raw_text": { "type": ["string", "null"] },
+          "math_format": {
+            "type": "string",
+            "enum": ["none", "raw_text", "latex_heuristic", "latex_verified", "mathml"]
+          },
+          "latex": { "type": ["string", "null"] },
+          "mathml": { "type": ["string", "null"] },
+          "variables": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "patternProperties": { "^x_[a-z0-9_]+$": {} },
+              "required": ["symbol", "meaning"],
+              "properties": {
+                "symbol": { "type": "string", "minLength": 1 },
+                "meaning": { "type": "string", "minLength": 1 },
+                "unit": { "type": ["string", "null"] }
+              }
+            }
+          },
+          "semantic_title": { "type": ["string", "null"] },
+          "semantic_description": { "type": ["string", "null"] },
+          "asset_crop_path": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/relativePath" }, { "type": "null" }] },
+          "anchors": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "common.defs.schema.json#/$defs/regionAnchor" }
+          },
+          "status": { "$ref": "common.defs.schema.json#/$defs/statusEnvelope" }
+        }
+      }
+    }
+  }
+}

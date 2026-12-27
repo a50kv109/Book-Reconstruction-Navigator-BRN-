@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.android-book-builder.invalid/production-bpkg/1.0.0-draft/assets-catalog.schema.json",
+  "title": "assets/catalog.json (Draft 1.0.0)",
+  "description": "DRAFT / PROPOSED single catalog of all binary assets inside assets/.",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x_[a-z0-9_]+$": {}
+  },
+  "required": ["schema_version", "book_id", "assets"],
+  "properties": {
+    "schema_version": { "$ref": "common.defs.schema.json#/$defs/semver" },
+    "book_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x_[a-z0-9_]+$": {}
+        },
+        "required": [
+          "asset_path",
+          "kind",
+          "mime_type",
+          "sha256",
+          "size_bytes",
+          "width_px",
+          "height_px",
+          "node_id",
+          "caption",
+          "alt_text",
+          "anchors",
+          "status"
+        ],
+        "properties": {
+          "asset_path": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+          "kind": { "type": "string", "enum": ["cover", "figure", "scheme", "table_crop", "formula_crop", "other"] },
+          "mime_type": { "type": "string", "minLength": 3 },
+          "sha256": { "$ref": "common.defs.schema.json#/$defs/sha256" },
+          "size_bytes": { "type": "integer", "minimum": 1 },
+          "width_px": { "type": ["integer", "null"], "minimum": 1 },
+          "height_px": { "type": ["integer", "null"], "minimum": 1 },
+          "node_id": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/nodeId" }, { "type": "null" }] },
+          "caption": { "type": ["string", "null"] },
+          "alt_text": { "type": ["string", "null"] },
+          "semantic_title": { "type": ["string", "null"] },
+          "semantic_description": { "type": ["string", "null"] },
+          "anchors": {
+            "type": "array",
+            "items": { "$ref": "common.defs.schema.json#/$defs/regionAnchor" }
+          },
+          "status": { "$ref": "common.defs.schema.json#/$defs/statusEnvelope" }
+        }
+      }
+    }
+  }
+}

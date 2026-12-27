@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.android-book-builder.invalid/production-bpkg/1.0.0-draft/id-aliases.schema.json",
+  "title": "navigation/id-aliases.json (Draft 1.0.0)",
+  "description": "DRAFT / PROPOSED stable ID remapping table between package revisions. Validator MUST enforce from_revision < to_revision, old_id != new_id, and acyclic graph.",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x_[a-z0-9_]+$": {}
+  },
+  "required": ["schema_version", "book_id", "aliases"],
+  "properties": {
+    "schema_version": { "$ref": "common.defs.schema.json#/$defs/semver" },
+    "book_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "patternProperties": { "^x_[a-z0-9_]+$": {} },
+        "required": ["old_id", "new_id", "entity_kind", "reason", "from_revision", "to_revision"],
+        "properties": {
+          "old_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+          "new_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+          "entity_kind": { "type": "string", "enum": ["section", "block", "table", "formula", "figure", "scheme", "concept", "other"] },
+          "reason": { "type": "string", "enum": ["split", "merge", "reextracted", "normalized", "renamed"] },
+          "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "from_revision": { "type": "integer", "minimum": 1 },
+          "to_revision": { "type": "integer", "minimum": 2 }
+        }
+      }
+    }
+  }
+}

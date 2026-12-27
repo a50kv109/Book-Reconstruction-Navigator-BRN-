@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.android-book-builder.invalid/production-bpkg/1.0.0-draft/common.defs.schema.json",
+  "title": "Production BookPackage Common Definitions (Draft 1.0.0)",
+  "description": "DRAFT / PROPOSED shared definitions for Production BookPackage v1.0.0. Not approved; does not alter BRN M0.2 schemas.",
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "rfc3339": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "nodeId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+      "description": "Stable identifier. Fragile sequential IDs like p12_b3 are prohibited by policy."
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!\\/)(?!.*\\/\\/)(?!.*\\\\)(?!.*\\.\\.(?:\\/|$))(?!\\.\\/)(?!.*\\/$)[A-Za-z0-9._/-]+$"
+    },
+    "normalizedBbox": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "type": "number", "minimum": 0, "maximum": 1 }
+      ],
+      "minItems": 4,
+      "maxItems": 4,
+      "items": false,
+      "description": "Normalized [x0, y0, x1, y1] in display_normalized_top_left space (post-/Rotate, crop_box). Validator MUST also enforce x0 < x1 and y0 < y1."
+    },
+    "pdfBox": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number" },
+        { "type": "number" },
+        { "type": "number" },
+        { "type": "number" }
+      ],
+      "minItems": 4,
+      "maxItems": 4,
+      "items": false
+    },
+    "pageAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["kind", "page_index"],
+      "properties": {
+        "kind": { "const": "page_anchor" },
+        "page_index": { "type": "integer", "minimum": 0 },
+        "printed_page_label": { "type": ["string", "null"] }
+      }
+    },
+    "regionAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["kind", "page_index", "coordinate_space", "bbox"],
+      "properties": {
+        "kind": { "const": "region_anchor" },
+        "page_index": { "type": "integer", "minimum": 0 },
+        "segment_index": { "type": "integer", "minimum": 0, "default": 0 },
+        "coordinate_space": { "const": "display_normalized_top_left" },
+        "bbox": { "$ref": "#/$defs/normalizedBbox" },
+        "printed_page_label": { "type": ["string", "null"] }
+      }
+    },
+    "textAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "quote_hash"],
+      "properties": {
+        "kind": { "const": "text_anchor" },
+        "page_index": { "type": ["integer", "null"], "minimum": 0 },
+        "char_start": { "type": ["integer", "null"], "minimum": 0 },
+        "char_end": { "type": ["integer", "null"], "minimum": 0 },
+        "quote_hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "anchor": {
+      "oneOf": [
+        { "$ref": "#/$defs/regionAnchor" },
+        { "$ref": "#/$defs/pageAnchor" },
+        { "$ref": "#/$defs/textAnchor" }
+      ]
+    },
+    "verificationStatus": {
+      "type": "string",
+      "enum": ["verified", "unverified", "ambiguous"],
+      "description": "Legacy M0.2 3-value verification status (retained only for M0.2-compatible relations)."
+    },
+    "passportVerificationStatus": {
+      "type": "string",
+      "enum": ["human_confirmed", "auto_extracted", "unverified", "ambiguous"],
+      "description": "A2-safe status distinguishing human confirmation from automatic extraction in passport/metadata.json."
+    },
+    "reliabilityStatus": {
+      "type": "string",
+      "enum": ["RECOGNIZED", "CHECKED", "RECONSTRUCTED", "UNCERTAIN", "LOST"]
+    },
+    "processingState": {
+      "type": "string",
+      "enum": [
+        "PROCESSED",
+        "NOT_PROCESSED",
+        "EXTRACTION_ERROR",
+        "OCR_REQUIRED",
+        "OCR_ERROR",
+        "RECONCILIATION_ORPHANED"
+      ]
+    },
+    "autoCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["status", "checks", "checked_at"],
+      "properties": {
+        "status": { "type": "string", "enum": ["passed", "warning", "failed", "not_run"] },
+        "checks": { "type": "array", "items": { "type": "string" } },
+        "checked_at": { "oneOf": [{ "$ref": "#/$defs/rfc3339" }, { "type": "null" }] }
+      }
+    },
+    "humanVerification": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["status", "verified_at", "reviewer_role", "note"],
+      "properties": {
+        "status": { "type": "string", "enum": ["not_reviewed", "confirmed", "rejected", "needs_review"] },
+        "verified_at": { "oneOf": [{ "$ref": "#/$defs/rfc3339" }, { "type": "null" }] },
+        "reviewer_role": { "type": ["string", "null"] },
+        "note": { "type": ["string", "null"] }
+      }
+    },
+    "statusEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["reliability_status", "processing_state", "auto_check", "human_verification"],
+      "properties": {
+        "reliability_status": { "$ref": "#/$defs/reliabilityStatus" },
+        "processing_state": { "$ref": "#/$defs/processingState" },
+        "auto_check": { "$ref": "#/$defs/autoCheck" },
+        "human_verification": { "$ref": "#/$defs/humanVerification" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "reliability_status": { "const": "CHECKED" } } },
+          "then": {
+            "properties": {
+              "processing_state": { "const": "PROCESSED" },
+              "human_verification": {
+                "properties": {
+                  "status": { "const": "confirmed" },
+                  "verified_at": { "$ref": "#/$defs/rfc3339" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "reliability_status": { "const": "LOST" } } },
+          "then": {
+            "properties": {
+              "processing_state": {
+                "not": { "enum": ["EXTRACTION_ERROR", "OCR_ERROR", "RECONCILIATION_ORPHANED"] }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.android-book-builder.invalid/production-bpkg/1.0.0-draft/package-meta.schema.json",
+  "title": "package-meta.json (Draft 1.0.0)",
+  "description": "DRAFT / PROPOSED container metadata for Production BookPackage v1.0.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x_[a-z0-9_]+$": {}
+  },
+  "required": [
+    "format_version",
+    "package_kind",
+    "completeness_tier",
+    "production_readiness",
+    "book_id",
+    "package_revision",
+    "created_at",
+    "producer",
+    "capabilities"
+  ],
+  "properties": {
+    "format_version": { "$ref": "common.defs.schema.json#/$defs/semver" },
+    "package_kind": { "const": "production" },
+    "completeness_tier": { "type": "string", "enum": ["minimal", "full", "extended"] },
+    "brn_variant_compat": {
+      "type": ["string", "null"],
+      "enum": ["production_lite", "production_full", null]
+    },
+    "production_readiness": { "type": "string", "enum": ["production", "working"] },
+    "book_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+    "package_revision": { "type": "integer", "minimum": 1 },
+    "created_at": { "$ref": "common.defs.schema.json#/$defs/rfc3339" },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "build_ref": { "type": ["string", "null"] }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "allOf": [
+        { "contains": { "const": "source_pdf" } },
+        { "contains": { "const": "full_text" } },
+        { "contains": { "const": "toc" } },
+        { "contains": { "const": "page_map" } }
+      ],
+      "items": {
+        "type": "string",
+        "enum": [
+          "source_pdf",
+          "full_text",
+          "toc",
+          "page_map",
+          "tables_structured",
+          "tables_crops",
+          "formulas_structured",
+          "formulas_latex",
+          "formulas_mathml",
+          "formulas_crops",
+          "assets_catalog",
+          "cover",
+          "figures",
+          "schemes",
+          "semantic_descriptions",
+          "relations_graph",
+          "search_fts5",
+          "id_aliases",
+          "provenance_mapping",
+          "aux_pdf_sources",
+          "corrections_summary",
+          "concepts",
+          "indexes",
+          "markdown_export",
+          "quality_report"
+        ]
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_pdf": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "book_source": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "page_map": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "passport_metadata": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "sources": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "source_mapping": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "corrections_summary": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "tables": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "formulas": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "assets_catalog": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "id_aliases": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "readiness_report": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "quality_report": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "concepts": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "indexes": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "book_md": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "search_db": { "$ref": "common.defs.schema.json#/$defs/relativePath" }
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.android-book-builder.invalid/production-bpkg/1.0.0-draft/relations-ext.schema.json",
+  "title": "relations.json Proposed Extension (Draft 1.0.0)",
+  "description": "DRAFT / PROPOSED M2+ wrapper proposal for relations.json addressing ISS-09 (evidence_anchor). Distinct from frozen BRN M0.2 relations.schema.json; M0.2 remains compatible in v1.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x_[a-z0-9_]+$": {}
+  },
+  "required": ["schema_version", "book_id", "relations"],
+  "properties": {
+    "schema_version": { "$ref": "common.defs.schema.json#/$defs/semver" },
+    "book_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x_[a-z0-9_]+$": {}
+        },
+        "required": ["relation_id", "source_node_id", "target_node_id", "type", "verification_status"],
+        "properties": {
+          "relation_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+          "source_node_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+          "target_node_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+          "type": {
+            "type": "string",
+            "enum": ["references", "defines", "illustrates", "explains", "contains", "continues", "derived_from", "cites", "see_also"]
+          },
+          "label": { "type": ["string", "null"] },
+          "evidence_anchor": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/regionAnchor" }, { "type": "null" }] },
+          "source_method": { "type": ["string", "null"] },
+          "verification_status": { "$ref": "common.defs.schema.json#/$defs/verificationStatus" }
+        }
+      }
+    }
+  }
+}

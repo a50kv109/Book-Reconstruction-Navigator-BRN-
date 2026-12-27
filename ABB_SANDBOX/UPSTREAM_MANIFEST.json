@@ -1,0 +1,32 @@
+{
+  "sandbox_name": "ABB_SANDBOX",
+  "purpose": "Isolated consumer compatibility verification of BRN Stage 1 Production BookPackage (.bpkg) against upstream ABB specification and Draft 2020-12 schemas.",
+  "isolation_scope": {
+    "directory": "ABB_SANDBOX/",
+    "separate_package_json": true,
+    "separate_node_modules": true,
+    "included_in_brn_vite_build": false,
+    "included_in_brn_linux_packaging": false,
+    "included_in_brn_bpkg_export": false,
+    "os_or_vm_isolation": false,
+    "android_gradle_or_emulator_available": false
+  },
+  "upstream_abb": {
+    "repository_url": "https://github.com/a50kv109/Android-Book-Builder-ABB",
+    "branch": "main",
+    "commit_sha": "4c4f97e7bec30d3b806a464e74c8ee30e93fef07",
+    "tree_sha": "fd20226ff46713f9ca4ead217c1d380c44e62d33",
+    "commit_date_utc": "2026-12-27T11:00:40Z",
+    "commit_message": "docs: update Production BookPackage spec to v1.0 draft rev. 2",
+    "upstream_runtime_code_present": false,
+    "upstream_code_note": "On commit 4c4f97e7bec30d3b806a464e74c8ee30e93fef07, upstream ABB contains architecture docs, decisions log, and 14 JSON Schema (Draft 2020-12 rev. 2) files; src/App.tsx is an empty placeholder and no Android/Kotlin/TypeScript .bpkg importer exists yet.",
+    "copied_paths": [
+      "README.md",
+      "CHANGELOG.md",
+      "docs/03_BOOKPACKAGE_CONTRACT/*.md",
+      "docs/10_DECISIONS/*.md",
+      "schemas/README.md",
+      "schemas/production-bpkg-v1.0.0-draft/*"
+    ]
+  }
+}

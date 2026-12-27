@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.android-book-builder.invalid/production-bpkg/1.0.0-draft/passport-metadata.schema.json",
+  "title": "passport/metadata.json (Draft 1.0.0)",
+  "description": "DRAFT / PROPOSED single book passport with bibliography, 3-level classification (including BBK/UDK), and reconstruction disclaimer.",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x_[a-z0-9_]+$": {}
+  },
+  "required": [
+    "schema_version",
+    "book_id",
+    "missing_fields_policy",
+    "bibliographic",
+    "publication_types",
+    "subject_domains",
+    "bibliographic_classifications",
+    "reconstruction_passport"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.defs.schema.json#/$defs/semver" },
+    "book_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+    "missing_fields_policy": { "const": "preserve_null_never_fabricate" },
+    "bibliographic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "authors", "original_language"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "subtitle": { "type": ["string", "null"] },
+        "authors": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "translator": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "editor": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "year": { "type": ["integer", "null"], "minimum": 1, "maximum": 9999 },
+        "publisher": { "type": ["string", "null"] },
+        "city": { "type": ["string", "null"] },
+        "series": { "type": ["string", "null"] },
+        "volume": { "type": ["string", "null"] },
+        "edition": { "type": ["string", "null"] },
+        "isbn": { "type": ["string", "null"] },
+        "other_identifiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scheme", "value"],
+            "properties": {
+              "scheme": { "type": "string", "minLength": 1 },
+              "value": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "original_language": { "type": "string", "minLength": 2 },
+        "additional_languages": { "type": "array", "items": { "type": "string", "minLength": 2 } },
+        "writing_direction": { "type": ["string", "null"], "enum": ["ltr", "rtl", "ttb", null] },
+        "page_count": { "type": ["integer", "null"], "minimum": 1 },
+        "human_verified": { "type": "boolean" }
+      }
+    },
+    "publication_types": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value", "source", "verification_status"],
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "textbook", "study_guide", "handbook", "encyclopedia", "dictionary",
+              "monograph", "scientific_collection", "fiction", "normative_technical",
+              "manual", "catalog", "workbook", "custom", "unknown"
+            ]
+          },
+          "custom_label": { "type": ["string", "null"] },
+          "source": {
+            "type": "string",
+            "enum": ["title_page_explicit", "source_pdf_page", "pdf_metadata", "external_catalog", "human_input", "rule_based", "llm_proposed"]
+          },
+          "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "verification_status": { "$ref": "common.defs.schema.json#/$defs/passportVerificationStatus" }
+        }
+      }
+    },
+    "subject_domains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "patternProperties": { "^x_[a-z0-9_]+$": {} },
+        "required": ["value", "topics", "source", "verification_status"],
+        "properties": {
+          "value": { "type": "string", "minLength": 1 },
+          "topics": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "custom_label": { "type": ["string", "null"] },
+          "source": {
+            "type": "string",
+            "enum": ["title_page_explicit", "bibliographic_index", "source_pdf_page", "pdf_metadata", "external_catalog", "human_input", "rule_based", "llm_proposed"]
+          },
+          "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "verification_status": { "$ref": "common.defs.schema.json#/$defs/passportVerificationStatus" }
+        }
+      }
+    },
+    "genre": { "type": ["string", "null"] },
+    "bibliographic_classifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "patternProperties": { "^x_[a-z0-9_]+$": {} },
+        "required": ["scheme", "raw_value", "source", "verification_status"],
+        "properties": {
+          "scheme": { "type": "string", "enum": ["BBK", "UDK", "DDC", "LCC", "GRNTI", "OECD", "CUSTOM"] },
+          "custom_scheme_name": { "type": ["string", "null"] },
+          "raw_value": { "type": "string", "minLength": 1 },
+          "normalized_value": { "type": ["string", "null"] },
+          "edition_hint": { "type": ["string", "null"] },
+          "source": {
+            "type": "string",
+            "enum": ["source_pdf_page", "pdf_metadata", "external_catalog", "human_input", "rule_based", "llm_proposed"]
+          },
+          "source_page_index": { "type": ["integer", "null"], "minimum": 0 },
+          "verification_status": { "$ref": "common.defs.schema.json#/$defs/passportVerificationStatus" }
+        },
+        "if": { "properties": { "scheme": { "const": "CUSTOM" } } },
+        "then": { "properties": { "custom_scheme_name": { "type": "string", "minLength": 1 } } }
+      }
+    },
+    "reconstruction_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["disclaimer", "primary_source_rule", "produced_at", "producer_name", "producer_version", "methods_summary"],
+      "properties": {
+        "disclaimer": { "type": "string", "minLength": 1 },
+        "primary_source_rule": { "const": "original_pdf_is_authoritative" },
+        "produced_at": { "$ref": "common.defs.schema.json#/$defs/rfc3339" },
+        "producer_name": { "type": "string", "minLength": 1 },
+        "producer_version": { "type": "string", "minLength": 1 },
+        "methods_summary": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

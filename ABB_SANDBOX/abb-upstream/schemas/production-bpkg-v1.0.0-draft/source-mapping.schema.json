@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.android-book-builder.invalid/production-bpkg/1.0.0-draft/source-mapping.schema.json",
+  "title": "provenance/source-mapping.json (Draft 1.0.0)",
+  "description": "DRAFT / PROPOSED node-level SOURCE + FLOW + STATE history provenance triad (GAP-21).",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x_[a-z0-9_]+$": {}
+  },
+  "required": ["schema_version", "book_id", "mappings"],
+  "properties": {
+    "schema_version": { "$ref": "common.defs.schema.json#/$defs/semver" },
+    "book_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+    "mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x_[a-z0-9_]+$": {}
+        },
+        "required": ["node_id", "source", "flow", "state_history"],
+        "properties": {
+          "node_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source_id", "page_indices", "source_pdf_sha256"],
+            "properties": {
+              "source_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+              "page_indices": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+              "quote_hash": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/sha256" }, { "type": "null" }] },
+              "source_pdf_sha256": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/sha256" }, { "type": "null" }] }
+            }
+          },
+          "flow": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["step_id", "stage", "method", "timestamp"],
+              "properties": {
+                "step_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+                "stage": {
+                  "type": "string",
+                  "enum": ["extract", "ocr", "layout", "table_parse", "formula_parse", "dehyphenate", "manual_edit", "reconcile"]
+                },
+                "method": { "type": "string", "minLength": 1 },
+                "tool_name": { "type": ["string", "null"] },
+                "tool_version": { "type": ["string", "null"] },
+                "timestamp": { "$ref": "common.defs.schema.json#/$defs/rfc3339" }
+              }
+            }
+          },
+          "state_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["timestamp", "from_status", "to_status", "actor_kind"],
+              "properties": {
+                "timestamp": { "$ref": "common.defs.schema.json#/$defs/rfc3339" },
+                "from_status": { "type": ["string", "null"] },
+                "to_status": { "type": "string", "minLength": 1 },
+                "actor_kind": { "type": "string", "enum": ["pipeline", "human"] },
+                "reason": { "type": ["string", "null"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

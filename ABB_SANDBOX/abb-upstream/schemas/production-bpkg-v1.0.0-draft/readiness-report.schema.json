@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.android-book-builder.invalid/production-bpkg/1.0.0-draft/readiness-report.schema.json",
+  "title": "reports/readiness-report.json (Draft 1.0.0)",
+  "description": "DRAFT / PROPOSED readiness report with 7 independent metric groups (invariant A6, no single weighted percentage).",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x_[a-z0-9_]+$": {}
+  },
+  "required": [
+    "schema_version",
+    "book_id",
+    "production_readiness",
+    "completeness_tier",
+    "generated_at",
+    "metrics_groups",
+    "consumer_warnings",
+    "missing_capabilities"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.defs.schema.json#/$defs/semver" },
+    "book_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+    "production_readiness": { "type": "string", "enum": ["production", "working"] },
+    "completeness_tier": { "type": "string", "enum": ["minimal", "full", "extended"] },
+    "generated_at": { "$ref": "common.defs.schema.json#/$defs/rfc3339" },
+    "metrics_groups": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_integrity",
+        "text_completeness",
+        "structure_and_toc",
+        "special_objects",
+        "grounding_and_links",
+        "verification_coverage",
+        "metadata_and_classification"
+      ],
+      "properties": {
+        "source_integrity": { "$ref": "#/$defs/metricGroup" },
+        "text_completeness": { "$ref": "#/$defs/metricGroup" },
+        "structure_and_toc": { "$ref": "#/$defs/metricGroup" },
+        "special_objects": { "$ref": "#/$defs/metricGroup" },
+        "grounding_and_links": { "$ref": "#/$defs/metricGroup" },
+        "verification_coverage": { "$ref": "#/$defs/metricGroup" },
+        "metadata_and_classification": { "$ref": "#/$defs/metricGroup" }
+      }
+    },
+    "consumer_warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "severity", "message"],
+        "properties": {
+          "code": { "type": "string", "minLength": 1 },
+          "severity": { "type": "string", "enum": ["info", "warning", "blocker"] },
+          "message": { "type": "string", "minLength": 1 },
+          "affected_count": { "type": ["integer", "null"], "minimum": 0 }
+        }
+      }
+    },
+    "missing_capabilities": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "metricGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "counts", "notes"],
+      "properties": {
+        "status": { "type": "string", "enum": ["ok", "partial", "missing", "warning"] },
+        "counts": {
+          "type": "object",
+          "additionalProperties": { "type": ["integer", "number", "null"] }
+        },
+        "notes": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}
