@@ -10,7 +10,7 @@
 Приёмщик ABB работает по правилу **`Fail Closed`**:
 - Пакет **не допускается** к сборке книги и записи во внутреннее хранилище ABB при нарушении любого структурного, криптографического или семантического инварианта (`REJECT_*`).
 - Каждое предупреждение (`WARN_*`) фиксируется в отчёте приёмки (`import-validation-report.json`), но не блокирует сборку допустимого `"production"`-пакета.
-- **Запрет ручной доработки `.bpkg`:** приёмщик ABB принимает только подлинный архив, выпущенный совместимым производителем (BRN или иным сертифицированным инструментом/агентом по этому контракту); модифицированные вручную или с несовпадающим `package-integrity.json` архивы безусловно отклоняются.
+- **Запрет ручной доработки `.bpkg` и универсальность источника:** приёмщик ABB принимает только подлинный, consumer/UI-agnostic `.bpkg`, выпущенный совместимым производителем по этому контракту (BRN или иным сертифицированным инструментом/агентом в модели «Один источник — множество производных продуктов»); модифицированные вручную или с несовпадающим `package-integrity.json` архивы безусловно отклоняются.
 
 ---
 
@@ -56,15 +56,17 @@
 
 ### Шаг 6. Семантические и структурные инварианты (`A2`–`A7`, `D-04`)
 1. **Полнота текста:** `text_truncation_policy === "never_truncate"`; проверка строго возрастающего `reading_order` (`0, 1, 2, ...`) и уникальности `node_id` по всей книге.
-2. **Устойчивость `node_id`:** ни один `node_id` в `production` v1.0 не должен соответствовать запрещённым хрупким шаблонам `^p\d+_b\d+$` или `^p\d+_img\d+$`. Сквозная связность `node_id` между `toc.json`, `nodes.json`, `content/book-source.json` и `search.db`.
+2. **Устойчивость `node_id` и переадресация (`7 единых правил`):**
+   - ни один `node_id` в `production` v1.0 не должен соответствовать запрещённым хрупким шаблонам `^p\d+_b\d+$` или `^p\d+_img\d+$`. Сквозная связность `node_id` между `toc.json`, `nodes.json`, `content/book-source.json` и `search.db`;
+   - при наличии `navigation/id-aliases.json` (`FULL` / `rev > 1`): граф ацикличен (`old_id != new_id`), для `split` (`1→N`) и **`merge` (`N→1`)** используются **только новые `new_id`** (запрет тихого переиспользования `old_id` при `merge`), а объекты с флагом конфликта/неоднозначного сопоставления обязаны иметь `reliability_status: "UNCERTAIN"` и `human_verification.status: "needs_review"` (иначе → `REJECT_STATUS_INVARIANT`); приёмщик ABB помечает неоднозначные/`split` узлы для запрета автоматического переноса пользовательских закладок.
 3. **Защита от фабрикации и матрица противоречий (`A2` / `A3`):**
    - односторонняя импликация `CHECKED => (processing_state === "PROCESSED" && human_verification.status === "confirmed" && human_verification.verified_at !== null)` (при нарушении → **`REJECT_STATUS_INVARIANT`**); выполнение правой части само по себе **не** требует `CHECKED` (допустимы `LOST` и `RECONSTRUCTED` с `confirmed`);
    - `CHECKED` при `auto_check.status === "failed"` → **`REJECT_STATUS_INVARIANT`**; при `auto_check.status === "warning"` → **`WARN_STATUS_CONTRADICTION`**;
    - `LOST` при `EXTRACTION_ERROR | OCR_ERROR | RECONCILIATION_ORPHANED` → **`REJECT_STATUS_INVARIANT`** (`A3`);
    - `RECOGNIZED` при `human_verification.status === "rejected"` или `processing_state !== "PROCESSED"` → **`REJECT_STATUS_INVARIANT`**.
-4. **Раздельная проверка хешей блока (`raw_text_hash`) и фрагмента (`text_anchor.quote_hash`, `D-04`):**
+4. **Раздельная проверка хешей блока (`raw_text_hash`) и фрагмента (`text_anchor.quote_hash`, `Q3` / `Q3a` / `D-04`):**
    - **Блочный `raw_text_hash`:** при `raw_text !== null && raw_text.length > 0` проверяется `SHA-256(UTF8(raw_text)) === raw_text_hash` (`64-hex`, без нормализации; при расхождении → **`REJECT_RAW_TEXT_HASH_MISMATCH`**); при `raw_text === null` требуется `raw_text_hash === null`;
-   - **Фрагментный `quote_hash` в `text_anchor`:** определяется `targetText` по `target_text_layer` (`"raw_text"` по умолчанию, либо `"effective_text"`). Если нужный текстовый слой на блоке `null` → **`REJECT_QUOTE_HASH_UNVERIFIABLE`**. Проверяется `0 <= char_start < char_end <= targetText.length` и `SHA-256(UTF8(targetText.slice(char_start, char_end))) === quote_hash` (`64-hex`; при расхождении → **`REJECT_QUOTE_HASH_MISMATCH`**);
+   - **Фрагментный `quote_hash` в `text_anchor`:** поле **`target_text_layer`** (`"raw_text" | "effective_text"`) **обязательно** (отсутствие → **`REJECT_SCHEMA_VIOLATION`**). Проверяется строго `targetText = block[anchor.target_text_layer]`: если `targetText === null` или пуст → **`REJECT_QUOTE_HASH_UNVERIFIABLE`** (**автоматический silent fallback на другой текстовый слой СТРОГО ЗАПРЕЩЁН**); проверяется `0 <= char_start < char_end <= targetText.length` (**`REJECT_TEXT_ANCHOR_RANGE`**) и `SHA-256(UTF8(targetText.slice(char_start, char_end))) === quote_hash` (`64-hex`; при расхождении → **`REJECT_QUOTE_HASH_MISMATCH`**);
    - В замороженном M0.2 `nodes.json` допускается legacy `32-hex` `quote_hash`.
 5. **Геометрия якорей и `page-map.json`:**
    - `page-map.json` покрывает все страницы `0 .. page_count - 1` без пропусков и дубликатов;
@@ -98,8 +100,9 @@
 | `REJECT_TRUNCATED_TEXT` | `REJECT` | Отсутствует `never_truncate` или обнаружено искусственное усечение текста |
 | `REJECT_STATUS_INVARIANT` | `REJECT` | Нарушение импликации `CHECKED => ...`, `LOST`/`RECOGNIZED` противоречий (`A2`/`A3`), `CHECKED` + `auto_check.failed`, или хрупкий `node_id` |
 | `REJECT_RAW_TEXT_HASH_MISMATCH` | `REJECT` | Несовпадение `blocks[].raw_text_hash` с `SHA-256(UTF8(raw_text))` или не-null при `raw_text === null` |
-| `REJECT_QUOTE_HASH_UNVERIFIABLE` | `REJECT` | Наличие `text_anchor` при отсутствии (`null`) целевого текстового слоя на блоке |
-| `REJECT_QUOTE_HASH_MISMATCH` | `REJECT` | Несовпадение `text_anchor.quote_hash` с `SHA-256(UTF8(targetText[char_start:char_end]))` |
+| `REJECT_QUOTE_HASH_UNVERIFIABLE` | `REJECT` | Наличие `text_anchor`, чей объявленный `target_text_layer` отсутствует (`null` или пуст) на блоке; тихая подмена слоя запрещена |
+| `REJECT_TEXT_ANCHOR_RANGE` | `REJECT` | Нарушение границ среза `0 <= char_start < char_end <= block[target_text_layer].length` |
+| `REJECT_QUOTE_HASH_MISMATCH` | `REJECT` | Несовпадение `text_anchor.quote_hash` с `SHA-256(UTF8(targetText.slice(char_start, char_end)))` |
 | `WARN_STATUS_CONTRADICTION` | `WARN` | `CHECKED` при `auto_check.status === "warning"` (требуется пометка для аудита) |
 | `WARN_WORKING_PACKAGE_ALLOWED` | `WARN` | Пакет `"working"` импортирован по явному флагу `--allow-working` |
 | `WARN_NEWER_MINOR_FIELD` | `WARN` | Пропущено неизвестное необязательное поле из более нового `MINOR` (`pkg.MINOR > abb.MINOR`) |

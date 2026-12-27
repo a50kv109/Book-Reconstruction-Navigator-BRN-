@@ -49,14 +49,15 @@
 ### 3.2. Исправление дефекта `Draft rev. 2` (`18_` §7)
 В `schemas/production-bpkg-v1.0.0-draft/*.schema.json` (`rev. 2`) `^x_[a-z0-9_]+$` был прописан только на верхнем корневом объекте схем и **отсутствовал** во многих вложенных объектах с `additionalProperties: false`.
 
-В согласованной версии схем (`Draft rev. 3`) правило `patternProperties: { "^x_[a-z0-9_]+$": {} }` добавляется **единообразно на все расширяемые вложенные объекты**:
-- `common.defs.schema.json`: `statusEnvelope`, `autoCheck`, `humanVerification`, `pageAnchor`, `regionAnchor`, `textAnchor`;
+В согласованной версии схем (`Draft rev. 3`) правило `patternProperties: { "^x_[a-z0-9_]+$": {} }` добавляется **единообразно на все расширяемые вложенные объекты**, а также вносятся согласованные уточнения `Q3a`/`node_id`:
+- `common.defs.schema.json`: `statusEnvelope`, `autoCheck`, `humanVerification` (`+ basis_source_id`), `pageAnchor`, `regionAnchor`, `textAnchor` (**обязательный `target_text_layer: "raw_text" | "effective_text"`**, `quote_hash_algorithm: "sha256_exact_utf8"`, опц. `source_block_id`, `segment_index`, `printed_page_label`);
 - `package-meta.schema.json`: `producer`, `paths`;
-- `book-source.schema.json`: элемент `blocks[]`, `list_meta`, `structure_ref`;
-- `page-map.schema.json`: элемент `pages[]`;
+- `book-source.schema.json`: элемент `blocks[]` (`+ raw_text_hash`, `+ caption`), `list_meta`, `structure_ref`;
+- `page-map.schema.json`: элемент `pages[]` (`media_box: oneOf [pdfBox, null]`, не оба `null` с `crop_box`);
 - `passport-metadata.schema.json`: `bibliographic`, `classificationItem`, `reconstruction_passport`;
 - `sources.schema.json`: элемент `sources[]`;
-- `readiness-report.schema.json`: `metricGroup`, элемент `consumer_warnings[]`.
+- `readiness-report.schema.json`: `metricGroup`, элемент `consumer_warnings[]` (`+ reconstruction_state`);
+- `id-aliases.schema.json` *(`FULL`/`DEFERRED`)*: `merge` (`N→1`) и `split` (`1→N`) всегда создают **новые `new_id`** (`old_id != new_id`), плюс явный признак конфликта/неоднозначного сопоставления для запрета авто-переноса ID/закладок.
 
 ### 3.3. Ограничения безопасности на `x_*`
 Чтобы `x_*` не превращался в канал неконтролируемого раздувания пакета или обхода контракта:
@@ -77,5 +78,6 @@
 ## 5. Жизненный цикл правки схем (`Draft → Stable`)
 
 - Изменения схем вносятся через двусторонний `Contract Change Proposal` (см. раздел о синхронизации двух репозиториев в `BRN_ABB_JOINT_INTEGRATION_PLAN.md`).
+- Контракт `.bpkg` развивается как универсальный ресурс в логике **«Один источник — множество производных продуктов»**: будущие профили потребителей (**`Book Processing Profile`**, `DEFERRED`) и метаданные типографики (`Typography Profile`, `DEFERRED`) вводятся через `x_*` или `MINOR`-расширения без ломки базовых пакетов и без отбрасывания надёжно извлечённых данных BRN.
 - Любое удаление обязательного поля, переименование поля или сужение допустимого `enum` требует увеличения `MAJOR` (после выхода стабильной `1.0.0`) или выпуска следующей предрелизной ревизии `v1.0.0-draft rev. N` до заморозки `1.0.0`.
 - Добавление опционального поля или нового значения в опциональный enum допускает `MINOR` (`1.x.0`).
