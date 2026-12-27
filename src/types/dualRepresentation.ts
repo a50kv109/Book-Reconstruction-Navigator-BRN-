@@ -141,6 +141,8 @@ export interface ReaderPageSummary {
   has_encoding_warning: boolean;
   overlay_items: ReaderPageOverlayItem[];
   rotation?: number;
+  media_box?: [number, number, number, number] | null;
+  crop_box?: [number, number, number, number] | null;
   coverage?: {
     classification: 'digital_text' | 'scanned_page' | 'corrupted_text_layer' | 'mixed_page' | 'unknown';
     recommended_action: 'use_native' | 'run_ocr' | 'redo_ocr' | 'review' | 'skip';
@@ -273,6 +275,13 @@ export interface BpkgBuildSummary {
   strict_schema_passed: boolean;
   warning_count: number;
   error_count: number;
+  package_kind?: 'production' | 'workspace' | 'legacy_m02';
+  package_variant?: 'production_lite' | 'production_full';
+  completeness_tier?: 'minimal' | 'full' | 'extended';
+  production_readiness?: 'ready' | 'working' | 'ocr_required' | 'incomplete';
+  production_valid?: boolean;
+  production_issue_count?: number;
+  full_text_blocks_count?: number;
 }
 
 export interface BpkgVerificationIssue {
@@ -296,4 +305,10 @@ export interface BpkgVerifyResult {
   file_count: number;
   uncompressed_bytes: number;
   issues: BpkgVerificationIssue[];
+  package_kind?: 'production' | 'workspace' | 'legacy_m02';
+  package_variant?: 'production_lite' | 'production_full';
+  completeness_tier?: 'minimal' | 'full' | 'extended';
+  production_readiness?: 'ready' | 'working' | 'ocr_required' | 'incomplete';
+  production_valid?: boolean;
+  production_issue_count?: number;
 }

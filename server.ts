@@ -1288,12 +1288,23 @@ async function startServer() {
       }
       const sourcePdfBuffer = fs.readFileSync(sourcePdfPath);
       const assetsDir = path.resolve(EXTRACTIONS_DIR, bookId, 'assets');
+      const includeSearchDb =
+        req.body?.includeSearchDb === false || req.query.includeSearchDb === 'false'
+          ? false
+          : true;
+      const allowWorking =
+        req.body?.allowWorking === true || req.query.allowWorking === 'true';
       const { archiveBuffer, summary } = buildBookPackageArchive({
         extraction: artifacts.extraction,
         readerDoc: artifacts.readerDoc,
         sourcePdfBuffer,
         assetsDir: isInsideDir(assetsDir, EXTRACTIONS_DIR) ? assetsDir : undefined,
         packageProfile: 'full',
+        packageKind: 'production',
+        packageVariant: 'production_lite',
+        completenessTier: 'minimal',
+        includeSearchDb,
+        allowWorking,
       });
 
       const outPkgPath = path.resolve(PACKAGES_DIR, `${bookId}.bpkg`);

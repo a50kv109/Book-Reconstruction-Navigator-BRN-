@@ -8,6 +8,17 @@ import { toM02Toc } from '../reader/readerBuilder';
 import { buildSearchDatabaseBuffer } from './searchIndexBuilder';
 import { createSafeZipBuffer, type ZipEntryInput } from './safeZip';
 import { verifyBookPackageBuffer } from './bpkgReader';
+import { buildProductionLiteLayer, type ProductionPassportOverrides } from './productionExporter';
+import { validateProductionBookPackage } from './productionValidator';
+import {
+  isSupportedProductionCombination,
+  type CompletenessTier,
+  type PackageKind,
+  type PackageVariant,
+  type ProductionReadiness,
+} from './productionTypes';
+
+const BRN_PRODUCER_VERSION = '0.1.0-m1.5';
 
 function sha256Hex(buf: Buffer): string {
   return createHash('sha256').update(buf).digest('hex');
@@ -171,6 +182,17 @@ export interface BuildBookPackageOptions {
   sourcePdfBuffer: Buffer;
   assetsDir?: string;
   packageProfile?: 'compact' | 'full' | 'extended';
+  /** Stage 1: set to 'production' to emit production_lite + minimal layer over M0.2. */
+  packageKind?: PackageKind;
+  packageVariant?: PackageVariant;
+  completenessTier?: CompletenessTier;
+  /** OD-03: search.db is optional in Production BookPackage (default true for BRN UI compatibility). */
+  includeSearchDb?: boolean;
+  /** OD-06: working packages are rejected as production by default. */
+  allowWorking?: boolean;
+  packageRevision?: number;
+  productionReadinessOverride?: ProductionReadiness;
+  passportOverrides?: ProductionPassportOverrides;
 }
 
 /**
@@ -186,6 +208,37 @@ export function buildBookPackageArchive(options: BuildBookPackageOptions): {
 } {
   const { extraction, readerDoc, sourcePdfBuffer, assetsDir } = options;
   const packageProfile = options.packageProfile ?? 'full';
+  const isProduction = options.packageKind === 'production';
+  const includeSearchDb = options.includeSearchDb ?? true;
+  const allowWorking = Boolean(options.allowWorking);
+
+  let packageVariant: PackageVariant | undefined;
+  let completenessTier: CompletenessTier | undefined;
+  if (isProduction) {
+    packageVariant = options.packageVariant ?? 'production_lite';
+    completenessTier = options.completenessTier ?? 'minimal';
+    if (!isSupportedProductionCombination(packageVariant, completenessTier)) {
+      throw new Error(
+        `Неподдерживаемое сочетание package_variant="${packageVariant}" и completeness_tier="${completenessTier}" (SD-01, Q2).`,
+      );
+    }
+    if (packageVariant === 'production_full') {
+      throw new Error(
+        'Комплектация production_full + full реализуется на Этапе 2. На Этапе 1 доступен production_lite + minimal.',
+      );
+    }
+    if (packageProfile === 'compact') {
+      throw new Error(
+        'Production BookPackage обязан содержать неизменяемый source.pdf (A1). Профиль M0.2 "compact" не является производственным.',
+      );
+    }
+    if (!sourcePdfBuffer || sourcePdfBuffer.length === 0) {
+      throw new Error(
+        'Для сборки Production BookPackage обязателен непустой исходный source.pdf (A1).',
+      );
+    }
+  }
+
   const sourcePdfSha256 = sha256Hex(sourcePdfBuffer);
 
   if (sourcePdfSha256 !== extraction.source_sha256) {
@@ -216,11 +269,16 @@ export function buildBookPackageArchive(options: BuildBookPackageOptions): {
   const classification = buildDeterministicClassification(extraction, readerDoc);
   const nodes = buildM02NodesFromReader(readerDoc);
   const toc = toM02Toc(readerDoc.toc);
-  // Strictly NO fabricated semantic relations in M1.2
+  // Strictly NO fabricated semantic relations; root relations.json stays M0.2 array (D-06)
   const relations: Array<Record<string, unknown>> = [];
 
-  const { buffer: searchDbBuffer, indexedCount: searchDocsIndexed } =
-    buildSearchDatabaseBuffer(readerDoc);
+  let searchDbBuffer: Buffer | null = null;
+  let searchDocsIndexed = 0;
+  if (includeSearchDb) {
+    const builtSearch = buildSearchDatabaseBuffer(readerDoc);
+    searchDbBuffer = builtSearch.buffer;
+    searchDocsIndexed = builtSearch.indexedCount;
+  }
 
   // Collect all payload files BEFORE package-integrity.json
   const entries: ZipEntryInput[] = [
@@ -229,8 +287,32 @@ export function buildBookPackageArchive(options: BuildBookPackageOptions): {
     { path: 'toc.json', data: Buffer.from(JSON.stringify(toc, null, 2), 'utf8') },
     { path: 'nodes.json', data: Buffer.from(JSON.stringify(nodes, null, 2), 'utf8') },
     { path: 'relations.json', data: Buffer.from(JSON.stringify(relations, null, 2), 'utf8') },
-    { path: 'search.db', data: searchDbBuffer, store: true },
   ];
+  if (searchDbBuffer) {
+    entries.push({ path: 'search.db', data: searchDbBuffer, store: true });
+  }
+
+  // Stage 1: emit production_lite + minimal layer over M0.2
+  let productionArtifacts: ReturnType<typeof buildProductionLiteLayer> | null = null;
+  if (isProduction && packageVariant && completenessTier) {
+    productionArtifacts = buildProductionLiteLayer({
+      extraction,
+      readerDoc,
+      sourcePdfSha256,
+      sourcePdfSizeBytes: sourcePdfBuffer.length,
+      createdAt,
+      packageVariant,
+      completenessTier,
+      packageRevision: options.packageRevision ?? 1,
+      searchDbIncluded: Boolean(searchDbBuffer),
+      producerVersion: BRN_PRODUCER_VERSION,
+      productionReadinessOverride: options.productionReadinessOverride,
+      passportOverrides: options.passportOverrides,
+    });
+    for (const pf of productionArtifacts.jsonFiles) {
+      entries.push({ path: pf.path, data: pf.data });
+    }
+  }
 
   // Include extracted PNG assets if available
   let assetsCount = 0;
@@ -254,7 +336,7 @@ export function buildBookPackageArchive(options: BuildBookPackageOptions): {
     entries.push({ path: 'source.pdf', data: sourcePdfBuffer, store: true });
   }
 
-  // Compute package-integrity.json WITHOUT self-hashing
+  // Compute package-integrity.json WITHOUT self-hashing (covers ALL files including Stage 1 production files)
   const filesMap: Record<string, { sha256: string; size_bytes: number }> = {};
   for (const entry of entries) {
     filesMap[entry.path] = {
@@ -289,11 +371,23 @@ export function buildBookPackageArchive(options: BuildBookPackageOptions): {
     data: Buffer.from(JSON.stringify(packageIntegrity, null, 2), 'utf8'),
   });
 
+  // Validate Stage 1 production contract BEFORE zipping
+  if (isProduction) {
+    const preZipMap = new Map(entries.map((e) => [e.path, e.data]));
+    const prodValidation = validateProductionBookPackage(preZipMap, { allowWorking });
+    if (!prodValidation.valid) {
+      const firstProdErr = prodValidation.issues.find((i) => i.severity === 'error');
+      throw new Error(
+        `Пакет не прошёл производственную валидацию перед сборкой: ${firstProdErr?.code} — ${firstProdErr?.message}`,
+      );
+    }
+  }
+
   const archiveBuffer = createSafeZipBuffer(entries);
   const packageSha256 = sha256Hex(archiveBuffer);
 
   // Self-verify round-trip immediately
-  const verifyResult = verifyBookPackageBuffer(archiveBuffer);
+  const verifyResult = verifyBookPackageBuffer(archiveBuffer, undefined, { allowWorking });
   if (!verifyResult.valid) {
     const firstVerifyErr = verifyResult.issues.find((i) => i.severity === 'error');
     throw new Error(
@@ -310,7 +404,7 @@ export function buildBookPackageArchive(options: BuildBookPackageOptions): {
     source_pdf_sha256: sourcePdfSha256,
     entry_count: entries.length,
     has_source_pdf: includeSourcePdf,
-    has_search_db: true,
+    has_search_db: Boolean(searchDbBuffer),
     search_docs_indexed: searchDocsIndexed,
     assets_count: assetsCount,
     nodes_count: nodes.length,
@@ -324,6 +418,16 @@ export function buildBookPackageArchive(options: BuildBookPackageOptions): {
     warning_count: verifyResult.issues.filter((i) => i.severity === 'warning').length,
     error_count: verifyResult.issues.filter((i) => i.severity === 'error').length,
   };
+
+  if (productionArtifacts) {
+    summary.package_kind = 'production';
+    summary.package_variant = productionArtifacts.meta.package_variant;
+    summary.completeness_tier = productionArtifacts.meta.completeness_tier;
+    summary.production_readiness = productionArtifacts.meta.production_readiness;
+    summary.production_valid = verifyResult.production_valid;
+    summary.production_issue_count = verifyResult.production_issue_count;
+    summary.full_text_blocks_count = productionArtifacts.bookSource.blocks.length;
+  }
 
   return { archiveBuffer, summary };
 }

@@ -3,6 +3,7 @@ import type { BpkgVerificationIssue, BpkgVerifyResult } from '../../types/dualRe
 import { validateBookPackagePayload } from '../bookPackageValidator';
 import { readSafeZipBuffer, ZipSecurityError, type ZipExtractedEntry, type ZipSecurityLimits } from './safeZip';
 import { inspectSearchDatabaseBuffer } from './searchIndexBuilder';
+import { validateProductionBookPackage, type ProductionValidationOptions } from './productionValidator';
 
 const REQUIRED_JSON_FILES = [
   'manifest.json',
@@ -35,7 +36,10 @@ export interface UnpackedBookPackage {
  * Checks: ZIP Slip, symlinks, duplicate entries, zip-bomb ratios, CRC-32, SHA-256 manifest (no self-hash),
  * source.pdf SHA-256 equality, M0.2 schemas + cross-file refs, and SQLite FTS5 integrity.
  */
-function verifyZipEntries(entries: ZipExtractedEntry[]): {
+function verifyZipEntries(
+  entries: ZipExtractedEntry[],
+  options: ProductionValidationOptions = {},
+): {
   verification: BpkgVerifyResult;
   byPath: Map<string, Buffer>;
 } {
@@ -207,7 +211,21 @@ function verifyZipEntries(entries: ZipExtractedEntry[]): {
     });
   }
 
-  // Validate SQLite FTS5 search.db
+  // Inspect optional production layer (package-meta.json)
+  let isProductionPackage = false;
+  let declaredSearchDbOptional = false;
+  const packageMetaRaw = parseJson('package-meta.json');
+  if (packageMetaRaw && typeof packageMetaRaw === 'object' && !Array.isArray(packageMetaRaw)) {
+    const pm = packageMetaRaw as Record<string, unknown>;
+    if (pm.package_kind === 'production') {
+      isProductionPackage = true;
+      if (pm.search_db_included === false) {
+        declaredSearchDbOptional = true;
+      }
+    }
+  }
+
+  // Validate SQLite FTS5 search.db (strictly optional per OD-03 for production packages)
   let searchDbValid = false;
   let searchDocsCount = 0;
   const searchDbBuf = byPath.get('search.db');
@@ -223,13 +241,21 @@ function verifyZipEntries(entries: ZipExtractedEntry[]): {
         message: `Повреждённый индекс search.db: ${chk.error ?? 'unknown error'}`,
       });
     }
-  } else {
+  } else if (!declaredSearchDbOptional) {
     issues.push({
       severity: 'warning',
       code: 'MISSING_SEARCH_DB',
       path: 'search.db',
       message: 'В пакете отсутствует локальный поисковый индекс search.db.',
     });
+  }
+
+  let prodRes: ReturnType<typeof validateProductionBookPackage> | null = null;
+  if (isProductionPackage) {
+    prodRes = validateProductionBookPackage(byPath, options);
+    for (const pi of prodRes.issues) {
+      issues.push(pi);
+    }
   }
 
   const hasError = issues.some((i) => i.severity === 'error');
@@ -248,6 +274,14 @@ function verifyZipEntries(entries: ZipExtractedEntry[]): {
     uncompressed_bytes: uncompressedBytes,
     issues,
   };
+  if (prodRes) {
+    verification.package_kind = prodRes.package_kind;
+    verification.package_variant = prodRes.package_variant;
+    verification.completeness_tier = prodRes.completeness_tier;
+    verification.production_readiness = prodRes.production_readiness;
+    verification.production_valid = prodRes.valid;
+    verification.production_issue_count = prodRes.issues.length;
+  }
   return { verification, byPath };
 }
 
@@ -259,10 +293,11 @@ function verifyZipEntries(entries: ZipExtractedEntry[]): {
 export function verifyBookPackageBuffer(
   archiveBuffer: Buffer,
   limits?: Partial<ZipSecurityLimits>,
+  options?: ProductionValidationOptions,
 ): BpkgVerifyResult {
   try {
     const entries = readSafeZipBuffer(archiveBuffer, limits);
-    return verifyZipEntries(entries).verification;
+    return verifyZipEntries(entries, options).verification;
   } catch (err) {
     const code = err instanceof ZipSecurityError ? err.code : 'INVALID_ZIP';
     const message = err instanceof Error ? err.message : 'Ошибка чтения ZIP-архива.';
@@ -291,9 +326,10 @@ export function verifyBookPackageBuffer(
 export function unpackVerifiedBookPackage(
   archiveBuffer: Buffer,
   limits?: Partial<ZipSecurityLimits>,
+  options?: ProductionValidationOptions,
 ): UnpackedBookPackage {
   const entries = readSafeZipBuffer(archiveBuffer, limits);
-  const { verification, byPath } = verifyZipEntries(entries);
+  const { verification, byPath } = verifyZipEntries(entries, options);
   if (!verification.valid) {
     const first = verification.issues.find((i) => i.severity === 'error');
     throw new Error(first ? `${first.code}: ${first.message}` : 'Пакет .bpkg не прошёл проверку.');

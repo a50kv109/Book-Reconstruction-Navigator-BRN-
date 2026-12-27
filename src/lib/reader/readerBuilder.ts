@@ -586,6 +586,8 @@ export function buildReaderDocument(
       has_encoding_warning: pageHasWarning,
       overlay_items: overlayItems,
       rotation: page.rotation ?? 0,
+      media_box: page.media_box ?? null,
+      crop_box: page.crop_box ?? null,
       coverage: pageCoverage
         ? {
             classification: pageCoverage.classification,

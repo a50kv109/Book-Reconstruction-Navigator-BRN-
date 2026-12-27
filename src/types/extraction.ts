@@ -117,6 +117,8 @@ export interface ExtractedPage {
   page_width: number;
   page_height: number;
   rotation: number;
+  media_box?: [number, number, number, number] | null;
+  crop_box?: [number, number, number, number] | null;
   has_text_layer: boolean;
   text_provider: ExtractionMethod;
   raw_text: string;

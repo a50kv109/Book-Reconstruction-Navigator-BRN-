@@ -672,6 +672,20 @@ export class PageExtractor {
       exportFiles: extractImages,
     });
 
+    const rawViewBox = Array.isArray(viewport.viewBox) && viewport.viewBox.length === 4
+      ? viewport.viewBox
+      : Array.isArray(page.view) && page.view.length === 4
+        ? page.view
+        : null;
+    const cropBox: [number, number, number, number] | null = rawViewBox
+      ? [
+          Math.round(rawViewBox[0] * 100) / 100,
+          Math.round(rawViewBox[1] * 100) / 100,
+          Math.round(rawViewBox[2] * 100) / 100,
+          Math.round(rawViewBox[3] * 100) / 100,
+        ]
+      : null;
+
     page.cleanup();
 
     return {
@@ -679,6 +693,9 @@ export class PageExtractor {
       page_width: pageWidth,
       page_height: pageHeight,
       rotation: viewport.rotation ?? 0,
+      // pdfjs-dist PDFPageProxy exposes effective view/CropBox, not a separate uncropped MediaBox.
+      media_box: null,
+      crop_box: cropBox,
       has_text_layer: rawText.trim().length > 0,
       text_provider: textProvider.method,
       raw_text: rawText,
