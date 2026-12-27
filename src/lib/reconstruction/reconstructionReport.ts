@@ -1,7 +1,8 @@
 import type { ExtractionDocument, VerificationStatus } from '../../types/extraction';
 import type { ReaderDocument } from '../../types/dualRepresentation';
 
-export type ReconstructionConfidenceState = 'observed' | 'extracted' | 'structured' | 'checked' | 'ambiguous' | 'not_processed' | 'rejected';
+// NOTE: 'anchors_passed' reflects automated geometric validation ONLY and never means human CHECKED verification (A2).
+export type ReconstructionConfidenceState = 'observed' | 'extracted' | 'structured' | 'anchors_passed' | 'ambiguous' | 'not_processed' | 'rejected';
 
 export interface ReconstructionPageReport {
   page_index: number;
@@ -92,7 +93,7 @@ function getPageReport(extraction: ExtractionDocument, reader: ReaderDocument, p
   const states: ReconstructionConfidenceState[] = ['observed'];
   if (page.text_blocks.length > 0 || page.images.length > 0) states.push('extracted');
   if (pageNodes.length > 0) states.push('structured');
-  if (anchors.length > 0 && failed === 0 && notChecked === 0 && !ocrCandidate) states.push('checked');
+  if (anchors.length > 0 && failed === 0 && notChecked === 0 && !ocrCandidate) states.push('anchors_passed');
   if (statuses.includes('ambiguous') || ocrCandidate || coverage === 'unknown' || coverage === 'mixed_page') states.push('ambiguous');
   if (page.text_blocks.length === 0 && page.images.length === 0) states.push('not_processed');
   if (failed > 0) states.push('rejected');
@@ -145,7 +146,7 @@ export function buildProgressiveReconstructionReport(
     observed: pages.filter((page) => page.states.includes('observed')).length,
     extracted: pages.filter((page) => page.states.includes('extracted')).length,
     structured: pages.filter((page) => page.states.includes('structured')).length,
-    checked: pages.filter((page) => page.states.includes('checked')).length,
+    anchors_passed: pages.filter((page) => page.states.includes('anchors_passed')).length,
     ambiguous: pages.filter((page) => page.states.includes('ambiguous')).length,
     not_processed: pages.filter((page) => page.states.includes('not_processed')).length,
     rejected: pages.filter((page) => page.states.includes('rejected')).length,

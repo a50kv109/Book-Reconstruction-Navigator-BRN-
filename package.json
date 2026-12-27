@@ -17,7 +17,7 @@
     "clean": "rm -rf dist dist-server dist-packages server.js",
     "pretest": "node --import tsx scripts/prepare-test-fixture.mjs",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/lib/pdfInspector.test.ts src/lib/pdfInspector50mb.test.ts src/lib/bookPackageValidator.test.ts src/lib/testBookGenerator.test.ts src/lib/extraction/pdfExtractionEngine.test.ts src/lib/bpkg/m1_2.test.ts src/lib/m1_4_p0.test.ts src/lib/m1_4_p1.test.ts src/lib/libraryCatalog.test.ts src/lib/reader/tocNavigation.test.ts src/lib/runtime/desktopPaths.test.ts",
+    "test": "tsx --test src/lib/pdfInspector.test.ts src/lib/pdfInspector50mb.test.ts src/lib/bookPackageValidator.test.ts src/lib/testBookGenerator.test.ts src/lib/extraction/pdfExtractionEngine.test.ts src/lib/bpkg/m1_2.test.ts src/lib/bpkg/stage0.test.ts src/lib/m1_4_p0.test.ts src/lib/m1_4_p1.test.ts src/lib/libraryCatalog.test.ts src/lib/reader/tocNavigation.test.ts src/lib/runtime/desktopPaths.test.ts",
     "integration:smoke": "node scripts/verification/api-smoke.mjs",
     "bench:scale": "tsx scripts/benchmarks/benchmark-pdf-scale.mjs",
     "desktop:smoke": "node desktop/launcher/brn-desktop.mjs --smoke",

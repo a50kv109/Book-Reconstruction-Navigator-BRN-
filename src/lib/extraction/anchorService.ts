@@ -10,8 +10,20 @@ import type {
   TextAnchor,
 } from '../../types/extraction';
 
+/**
+ * Legacy M0.2 quote hash (32-hex prefix of SHA-256).
+ * Preserved for backward compatibility with schemas/bookpackage/*.schema.json.
+ */
 export function computeQuoteHash(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 32);
+}
+
+/**
+ * Production contract quote hash (full 64-hex SHA-256).
+ * Computed strictly from exact raw_text UTF-8 bytes without trimming or normalization (D-04, Q1 Option A).
+ */
+export function computeFullQuoteHash(rawText: string): string {
+  return createHash('sha256').update(rawText, 'utf8').digest('hex');
 }
 
 export function buildPageAnchor(pageIndex: number, printedLabel?: string): PageAnchor {

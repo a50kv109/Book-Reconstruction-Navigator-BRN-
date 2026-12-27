@@ -32,7 +32,7 @@ export function buildBookPackagePreview(params: {
     summary.detected_languages.length > 0
       ? summary.detected_languages.filter((l) => l !== 'und')
       : [];
-  const primaryLang = languages[0] ?? 'ru';
+  const primaryLang = languages[0] ?? 'und';
   const languageList = languages.length > 0 ? languages : [primaryLang];
 
   const manifest: Record<string, unknown> = {

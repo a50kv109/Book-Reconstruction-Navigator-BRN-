@@ -477,6 +477,6 @@ test('Regression: BookPackage keeps "und" when language is undetermined, safeZip
   assert.equal(report.pages[0].coverage_classification, 'corrupted_text_layer');
   assert.equal(report.pages[0].ocr_candidate, true);
   assert.ok(report.pages[0].states.includes('ambiguous'));
-  assert.equal(report.pages[0].states.includes('checked'), false);
+  assert.equal(report.pages[0].states.includes('anchors_passed'), false);
   assert.ok(report.pages[0].warnings.some((w) => /Corrupted text layer/i.test(w)));
 });
