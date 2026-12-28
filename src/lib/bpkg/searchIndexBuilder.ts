@@ -129,6 +129,8 @@ export function buildSearchDatabaseBuffer(readerDoc: ReaderDocument): {
         page_index INTEGER NOT NULL,
         printed_page_label TEXT,
         anchor_check TEXT NOT NULL,
+        processing_state TEXT NOT NULL DEFAULT 'processed',
+        human_status TEXT NOT NULL DEFAULT 'not_reviewed',
         bbox_x0 REAL NOT NULL,
         bbox_y0 REAL NOT NULL,
         bbox_x1 REAL NOT NULL,
@@ -149,14 +151,15 @@ export function buildSearchDatabaseBuffer(readerDoc: ReaderDocument): {
     insertMeta.run('source_sha256', readerDoc.source_sha256);
     insertMeta.run('tokenizer', 'unicode61 remove_diacritics 0');
     insertMeta.run('yo_folded', 'true');
-    insertMeta.run('schema_version', '1.1.0');
+    insertMeta.run('schema_version', '1.2.0');
 
     const insertDoc = db.prepare(`
       INSERT INTO documents (
         node_id, kind, title, section_title, body, search_body,
         page_index, printed_page_label, anchor_check,
+        processing_state, human_status,
         bbox_x0, bbox_y0, bbox_x1, bbox_y1
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     const insertFts = db.prepare(`
       INSERT INTO search_fts (rowid, node_id, title, section_title, body)
@@ -170,6 +173,11 @@ export function buildSearchDatabaseBuffer(readerDoc: ReaderDocument): {
         if (block.role_tag === 'running_header' || block.role_tag === 'page_number') continue;
         const { title, body, searchTitle, searchSection, searchBody } = blockSearchText(block);
         if (!title && !body) continue;
+        const pageCov = readerDoc.pages[block.page_index]?.coverage?.classification ?? 'unknown';
+        const processingState =
+          pageCov === 'scanned_page' || pageCov === 'corrupted_text_layer'
+            ? 'ocr_required'
+            : 'processed';
         const [x0, y0, x1, y1] = block.anchor.normalized_bbox;
         const res = insertDoc.run(
           block.node_id,
@@ -181,6 +189,8 @@ export function buildSearchDatabaseBuffer(readerDoc: ReaderDocument): {
           block.page_index,
           block.printed_page_label ?? null,
           block.anchor.anchor_check,
+          processingState,
+          'not_reviewed',
           x0,
           y0,
           x1,
@@ -392,7 +402,12 @@ export function querySearchDatabase(
   }
 }
 
-export function inspectSearchDatabaseBuffer(buffer: Buffer): { valid: boolean; docsCount: number; error?: string } {
+export function inspectSearchDatabaseBuffer(buffer: Buffer): {
+  valid: boolean;
+  docsCount: number;
+  metadata?: Record<string, string>;
+  error?: string;
+} {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bpkg-fts-chk-'));
   const dbPath = path.join(tmpDir, 'search.db');
   const { DatabaseSync } = loadSqlite();
@@ -416,7 +431,18 @@ export function inspectSearchDatabaseBuffer(buffer: Buffer): { valid: boolean; d
         error: `Рассинхрон таблиц documents (${docsCount}) и search_fts (${ftsCount}).`,
       };
     }
-    return { valid: true, docsCount };
+    const metadata: Record<string, string> = {};
+    try {
+      const metaRows = db.prepare('SELECT key, value FROM metadata;').all();
+      for (const mr of metaRows) {
+        if (mr.key !== undefined && mr.value !== undefined) {
+          metadata[String(mr.key)] = String(mr.value);
+        }
+      }
+    } catch {
+      // Legacy DB without metadata table remains valid at SQLite level
+    }
+    return { valid: true, docsCount, metadata };
   } catch (err) {
     return { valid: false, docsCount: 0, error: err instanceof Error ? err.message : String(err) };
   } finally {

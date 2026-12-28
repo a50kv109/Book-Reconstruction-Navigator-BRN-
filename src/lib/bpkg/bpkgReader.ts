@@ -228,11 +228,13 @@ function verifyZipEntries(
   // Validate SQLite FTS5 search.db (strictly optional per OD-03 for production packages)
   let searchDbValid = false;
   let searchDocsCount = 0;
+  let searchDbMeta: Record<string, string> | undefined;
   const searchDbBuf = byPath.get('search.db');
   if (searchDbBuf) {
     const chk = inspectSearchDatabaseBuffer(searchDbBuf);
     searchDbValid = chk.valid;
     searchDocsCount = chk.docsCount;
+    searchDbMeta = chk.metadata;
     if (!chk.valid) {
       issues.push({
         severity: 'error',
@@ -252,6 +254,33 @@ function verifyZipEntries(
 
   let prodRes: ReturnType<typeof validateProductionBookPackage> | null = null;
   if (isProductionPackage) {
+    const sourcePdfEntry = entries.find((e) => e.path === 'source.pdf');
+    if (sourcePdfEntry && sourcePdfEntry.method !== 0) {
+      issues.push({
+        severity: 'error',
+        code: 'PROD_SOURCE_PDF_NOT_STORE',
+        path: 'source.pdf',
+        message: `В производственном пакете source.pdf обязан храниться без сжатия (STORE, method=0), получено method=${sourcePdfEntry.method}.`,
+      });
+    }
+    if (searchDbValid && searchDbMeta) {
+      if (bookId && searchDbMeta.book_id && searchDbMeta.book_id !== bookId) {
+        issues.push({
+          severity: 'error',
+          code: 'PROD_SEARCH_DB_BOOK_ID_MISMATCH',
+          path: 'search.db',
+          message: `search.db metadata.book_id (${searchDbMeta.book_id}) не совпадает с manifest.book_id (${bookId}).`,
+        });
+      }
+      if (expectedPdfSha && searchDbMeta.source_sha256 && searchDbMeta.source_sha256 !== expectedPdfSha) {
+        issues.push({
+          severity: 'error',
+          code: 'PROD_SEARCH_DB_SHA_MISMATCH',
+          path: 'search.db',
+          message: 'search.db metadata.source_sha256 не совпадает с source_pdf_sha256.',
+        });
+      }
+    }
     prodRes = validateProductionBookPackage(byPath, options);
     for (const pi of prodRes.issues) {
       issues.push(pi);

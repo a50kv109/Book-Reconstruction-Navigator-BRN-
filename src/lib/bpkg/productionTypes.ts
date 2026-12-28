@@ -253,6 +253,8 @@ export interface ProductionPackageMeta {
   };
 }
 
+export type TextDiffKind = 'identical' | 'whitespace_or_dehyphenation' | 'none';
+
 export interface BookSourceBlock {
   node_id: string;
   kind: string;
@@ -260,25 +262,34 @@ export interface BookSourceBlock {
   page_index: number;
   printed_page_label: string | null;
   parent_node_id: string | null;
+  section_title?: string | null;
   heading_level: 1 | 2 | 3 | null;
   role_tag: 'running_header' | 'page_number' | null;
   language: string;
   raw_text: string;
+  raw_text_hash?: string;
   normalized_text: string | null;
   normalized_text_sha256: string | null;
+  text_diff_kind?: TextDiffKind;
+  dehyphenation_count?: number;
   source_block_ids: string[];
   anchors: ProductionAnchor[];
   status: StatusEnvelope;
   table_summary?: {
     headers: string[];
     row_count: number;
+    header_detected?: boolean;
+    column_split_confidence?: 'delimited' | 'unparsed_lines';
   };
   formula_summary?: {
     latex_hint: string | null;
+    is_verified?: boolean;
   };
   figure_summary?: {
     asset_path: string | null;
     caption: string | null;
+    caption_node_id?: string | null;
+    is_cover?: boolean;
     width: number;
     height: number;
   };
@@ -311,17 +322,44 @@ export interface PageMapEntry {
   node_ids: string[];
 }
 
+export interface TocNavigationEntry {
+  node_id: string;
+  title: string;
+  level: 1 | 2 | 3;
+  page_index: number | null;
+  printed_page_label: string | null;
+  parent_node_id: string | null;
+  ambiguous: boolean;
+  sources: string[];
+}
+
 export interface PageMapDocument {
   format_version: typeof PRODUCTION_CONTRACT_VERSION;
   book_id: string;
   page_count: number;
   pages: PageMapEntry[];
+  toc_navigation?: TocNavigationEntry[];
 }
 
 export interface BibliographicClassificationEntry {
   system: 'BBK' | 'UDK' | 'DDC' | 'LCC' | 'OTHER';
   raw_value: string;
   source: 'pdf_metadata' | 'user_input' | 'external_catalog';
+}
+
+export type CoverOrigin = 'ORIGINAL_COVER' | 'GENERATED_COVER' | 'NO_COVER';
+
+export interface CoverProvenance {
+  origin: CoverOrigin;
+  has_original_pdf_cover: boolean;
+  source_pdf_page: number | null;
+  asset_path: string | null;
+  bbox: NormalizedBBox | null;
+  width: number | null;
+  height: number | null;
+  aspect_ratio: number | null;
+  affects_book_completeness: false;
+  note: string;
 }
 
 export interface PassportMetadataDocument {
@@ -343,6 +381,7 @@ export interface PassportMetadataDocument {
     topics: string[];
     bibliographic_classifications: BibliographicClassificationEntry[];
   };
+  cover?: CoverProvenance;
   source_pdf_sha256: string;
   reconstruction_disclaimer: string;
 }
@@ -362,6 +401,19 @@ export interface ProvenanceSourcesDocument {
   format_version: typeof PRODUCTION_CONTRACT_VERSION;
   book_id: string;
   sources: ProvenanceSourceRecord[];
+}
+
+export interface ReadinessDiagnostics {
+  ocr_candidate_page_indices: number[];
+  encoding_warning_page_indices: number[];
+  encoding_warning_node_ids: string[];
+  failed_anchor_node_ids: string[];
+  toc_ambiguous_titles: string[];
+  missing_page_gaps: Array<{
+    after_page_index: number;
+    expected_range: string;
+  }>;
+  missing_page_detection_supported: false;
 }
 
 /**
@@ -422,6 +474,7 @@ export interface ReadinessReportDocument {
       ocr_candidate_pages: number;
     };
   };
+  diagnostics?: ReadinessDiagnostics;
   warnings: string[];
   errors: string[];
 }

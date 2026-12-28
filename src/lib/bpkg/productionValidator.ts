@@ -212,8 +212,13 @@ export function validateProductionBookPackage(
   // Validate content/book-source.json
   const blockNodeIds = new Set<string>();
   const blockPageMap = new Map<string, number>();
+  const parentRefs: Array<{ nodeId: string; parentId: string; path: string }> = [];
+  let prevReadingOrder = -1;
 
   if (isRecord(bookSourceRaw)) {
+    if (metaBookId && typeof bookSourceRaw.book_id === 'string' && bookSourceRaw.book_id !== metaBookId) {
+      pushErr('PROD_BOOK_ID_MISMATCH', 'book_id в content/book-source.json и package-meta.json не совпадают.', 'content/book-source.json');
+    }
     if (bookSourceRaw.text_truncation_policy !== 'never_truncate') {
       pushErr(
         'PROD_TRUNCATION_POLICY_INVALID',
@@ -253,9 +258,38 @@ export function validateProductionBookPackage(
         if (typeof blk.page_index === 'number' && Number.isInteger(blk.page_index)) {
           blockPageMap.set(nodeId, blk.page_index);
         }
+        if (typeof blk.reading_order === 'number' && Number.isInteger(blk.reading_order)) {
+          if (blk.reading_order <= prevReadingOrder) {
+            pushErr(
+              'PROD_READING_ORDER_NOT_MONOTONIC',
+              `reading_order блока "${nodeId}" (${blk.reading_order}) не строго возрастает (предыдущий: ${prevReadingOrder}).`,
+              blkPath,
+            );
+          }
+          prevReadingOrder = blk.reading_order;
+        }
+        if (typeof blk.parent_node_id === 'string' && blk.parent_node_id.length > 0) {
+          parentRefs.push({ nodeId, parentId: blk.parent_node_id, path: blkPath });
+        }
 
         if (typeof blk.raw_text !== 'string') {
           pushErr('PROD_BLOCK_RAW_TEXT_MISSING', `У блока "${nodeId}" отсутствует строковый raw_text.`, blkPath);
+        } else if (blk.raw_text_hash !== undefined) {
+          if (typeof blk.raw_text_hash !== 'string' || !SHA256_HEX_RE.test(blk.raw_text_hash)) {
+            pushErr('PROD_RAW_TEXT_HASH_INVALID', `raw_text_hash блока "${nodeId}" должен быть 64-hex SHA-256.`, blkPath);
+          } else if (blk.raw_text_hash !== computeFullQuoteHash(blk.raw_text)) {
+            pushErr('PROD_RAW_TEXT_HASH_MISMATCH', `raw_text_hash не совпадает с SHA-256(UTF-8 raw_text) для "${nodeId}".`, blkPath);
+          }
+        }
+
+        if (isRecord(blk.figure_summary) && typeof blk.figure_summary.asset_path === 'string' && blk.figure_summary.asset_path.length > 0) {
+          if (!byPath.has(blk.figure_summary.asset_path)) {
+            pushErr(
+              'PROD_FIGURE_ASSET_MISSING',
+              `Блок "${nodeId}" ссылается на отсутствующий в архиве файл "${blk.figure_summary.asset_path}".`,
+              blkPath,
+            );
+          }
         }
 
         // Validate StatusEnvelope (D-05, A2, A3)
@@ -316,6 +350,15 @@ export function validateProductionBookPackage(
           }
         }
       }
+      for (const ref of parentRefs) {
+        if (!blockNodeIds.has(ref.parentId)) {
+          pushErr(
+            'PROD_DANGLING_PARENT_NODE_ID',
+            `Блок "${ref.nodeId}" ссылается на несуществующий parent_node_id "${ref.parentId}".`,
+            ref.path,
+          );
+        }
+      }
     }
   } else if (bookSourceRaw !== undefined) {
     pushErr('PROD_BOOK_SOURCE_TYPE', 'content/book-source.json должен быть объектом.', 'content/book-source.json');
@@ -323,6 +366,9 @@ export function validateProductionBookPackage(
 
   // Validate navigation/page-map.json
   if (isRecord(pageMapRaw)) {
+    if (metaBookId && typeof pageMapRaw.book_id === 'string' && pageMapRaw.book_id !== metaBookId) {
+      pushErr('PROD_BOOK_ID_MISMATCH', 'book_id в navigation/page-map.json и package-meta.json не совпадают.', 'navigation/page-map.json');
+    }
     const pageCount = typeof pageMapRaw.page_count === 'number' ? pageMapRaw.page_count : -1;
     if (!Number.isInteger(pageCount) || pageCount < 1) {
       pushErr('PROD_PAGE_MAP_COUNT', 'navigation/page-map.json.page_count должен быть положительным целым.', 'navigation/page-map.json');
@@ -372,6 +418,9 @@ export function validateProductionBookPackage(
 
   // Validate passport/metadata.json
   if (isRecord(passportRaw)) {
+    if (metaBookId && typeof passportRaw.book_id === 'string' && passportRaw.book_id !== metaBookId) {
+      pushErr('PROD_BOOK_ID_MISMATCH', 'book_id в passport/metadata.json и package-meta.json не совпадают.', 'passport/metadata.json');
+    }
     if (!isRecord(passportRaw.bibliography)) {
       pushErr('PROD_PASSPORT_BIBLIOGRAPHY', 'В passport/metadata.json отсутствует объект bibliography.', 'passport/metadata.json');
     }
@@ -382,6 +431,16 @@ export function validateProductionBookPackage(
         if (!Array.isArray(passportRaw.classification[key])) {
           pushErr('PROD_PASSPORT_CLASS_LEVEL', `passport.classification.${key} должен быть массивом.`, 'passport/metadata.json');
         }
+      }
+    }
+    if (isRecord(passportRaw.cover) && passportRaw.cover.origin === 'ORIGINAL_COVER') {
+      const coverPath = passportRaw.cover.asset_path;
+      if (typeof coverPath !== 'string' || !byPath.has(coverPath)) {
+        pushErr(
+          'PROD_COVER_ASSET_MISSING',
+          `passport.cover (ORIGINAL_COVER) ссылается на отсутствующий файл "${String(coverPath)}".`,
+          'passport/metadata.json',
+        );
       }
     }
     if (typeof passportRaw.reconstruction_disclaimer !== 'string' || passportRaw.reconstruction_disclaimer.trim().length === 0) {
@@ -396,6 +455,9 @@ export function validateProductionBookPackage(
 
   // Validate provenance/sources.json
   if (isRecord(sourcesRaw)) {
+    if (metaBookId && typeof sourcesRaw.book_id === 'string' && sourcesRaw.book_id !== metaBookId) {
+      pushErr('PROD_BOOK_ID_MISMATCH', 'book_id в provenance/sources.json и package-meta.json не совпадают.', 'provenance/sources.json');
+    }
     if (!Array.isArray(sourcesRaw.sources) || sourcesRaw.sources.length === 0) {
       pushErr('PROD_SOURCES_EMPTY', 'provenance/sources.json.sources должен содержать хотя бы primary_original.', 'provenance/sources.json');
     } else {
@@ -420,6 +482,9 @@ export function validateProductionBookPackage(
 
   // Validate reports/readiness-report.json (A6: 7 independent metric groups, no single overall %)
   if (isRecord(readinessRaw)) {
+    if (metaBookId && typeof readinessRaw.book_id === 'string' && readinessRaw.book_id !== metaBookId) {
+      pushErr('PROD_BOOK_ID_MISMATCH', 'book_id в reports/readiness-report.json и package-meta.json не совпадают.', 'reports/readiness-report.json');
+    }
     for (const forbiddenKey of FORBIDDEN_SINGLE_PERCENT_KEYS) {
       if (forbiddenKey in readinessRaw) {
         pushErr(

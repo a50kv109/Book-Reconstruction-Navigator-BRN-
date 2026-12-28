@@ -1,0 +1,59 @@
+{
+  "generatedAt": "2026-12-28T16:45:27.117Z",
+  "results": [
+    {
+      "fileName": "book_15d6c47d88431813.production_lite_minimal.abb_aware.bpkg",
+      "sizeBytes": 9577323,
+      "sha256": "45beb3a1c195efa9c4a854ff94f2493942fb1cdfac6f312240e8e59ec3aa32df",
+      "entryCount": 21,
+      "searchDbIncluded": true,
+      "coverOrigin": "ORIGINAL_COVER",
+      "coverAsset": "assets/page_001_img_0.png",
+      "tocNavigationCount": 22,
+      "blocksWithRawTextHash": 283,
+      "blocksWhitespaceOrDehyphen": 67,
+      "figuresLinkedToCaption": 7,
+      "formulasUnverifiedFlag": 6,
+      "tablesHeaderFlagged": 38,
+      "ocrCandidatePages": [
+        5
+      ],
+      "encodingWarnPages": [
+        5
+      ],
+      "encodingWarnNodes": [
+        "p5_b5",
+        "p5_b6",
+        "p5_b7"
+      ],
+      "tocAmbiguousTitlesCount": 10
+    },
+    {
+      "fileName": "book_15d6c47d88431813.production_lite_minimal.abb_aware.no_search.bpkg",
+      "sizeBytes": 9253597,
+      "sha256": "0e6305588f984b2bb3f20f4f31adb89c5bbd3263097184b68fd68053b0f049df",
+      "entryCount": 20,
+      "searchDbIncluded": false,
+      "coverOrigin": "ORIGINAL_COVER",
+      "coverAsset": "assets/page_001_img_0.png",
+      "tocNavigationCount": 22,
+      "blocksWithRawTextHash": 283,
+      "blocksWhitespaceOrDehyphen": 67,
+      "figuresLinkedToCaption": 7,
+      "formulasUnverifiedFlag": 6,
+      "tablesHeaderFlagged": 38,
+      "ocrCandidatePages": [
+        5
+      ],
+      "encodingWarnPages": [
+        5
+      ],
+      "encodingWarnNodes": [
+        "p5_b5",
+        "p5_b6",
+        "p5_b7"
+      ],
+      "tocAmbiguousTitlesCount": 10
+    }
+  ]
+}

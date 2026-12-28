@@ -8,6 +8,7 @@ import {
   type BookSourceBlock,
   type BookSourceDocument,
   type CompletenessTier,
+  type CoverProvenance,
   type PageMapDocument,
   type PageMapEntry,
   type PackageVariant,
@@ -18,6 +19,8 @@ import {
   type ProductionReadiness,
   type ProvenanceSourcesDocument,
   type ReadinessReportDocument,
+  type TextDiffKind,
+  type TocNavigationEntry,
 } from './productionTypes';
 
 export const PRODUCTION_REQUIRED_FILES = [
@@ -140,6 +143,131 @@ function countTocEntries(entries: ReaderDocument['toc']): number {
   return entries.reduce((sum, entry) => sum + 1 + countTocEntries(entry.children), 0);
 }
 
+const NUMBERED_FIGURE_CAPTION_RE = /^(?:рис\.?|рисунок|fig\.?|figure)\s*\d+/i;
+
+/**
+ * Conservatively identifies an original cover image on PDF page 0 only.
+ * Never fabricates a cover or guesses across body pages.
+ */
+function detectOriginalCover(readerDoc: ReaderDocument): {
+  cover: CoverProvenance;
+  coverNodeId: string | null;
+} {
+  const candidates = readerDoc.blocks.filter((b): b is Extract<ReaderBlock, { kind: 'figure' }> => {
+    if (b.kind !== 'figure' || b.page_index !== 0) return false;
+    if (!b.asset_path || b.width < 200 || b.height < 200) return false;
+    const [x0, y0, x1, y1] = b.anchor.normalized_bbox;
+    const area = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+    if (area < 0.12) return false;
+    if (b.caption && NUMBERED_FIGURE_CAPTION_RE.test(b.caption.trim())) return false;
+    return true;
+  });
+
+  if (candidates.length === 0) {
+    return {
+      coverNodeId: null,
+      cover: {
+        origin: 'NO_COVER',
+        has_original_pdf_cover: false,
+        source_pdf_page: null,
+        asset_path: null,
+        bbox: null,
+        width: null,
+        height: null,
+        aspect_ratio: null,
+        affects_book_completeness: false,
+        note: 'Оригинальное изображение обложки на первой странице source.pdf не обнаружено; сгенерированная обложка BRN не создавалась.',
+      },
+    };
+  }
+
+  candidates.sort((a, b) => {
+    const areaA = (a.anchor.normalized_bbox[2] - a.anchor.normalized_bbox[0]) * (a.anchor.normalized_bbox[3] - a.anchor.normalized_bbox[1]);
+    const areaB = (b.anchor.normalized_bbox[2] - b.anchor.normalized_bbox[0]) * (b.anchor.normalized_bbox[3] - b.anchor.normalized_bbox[1]);
+    return areaB - areaA;
+  });
+  const best = candidates[0];
+  const ratio = best.height > 0 ? Math.round((best.width / best.height) * 1000) / 1000 : null;
+  return {
+    coverNodeId: sanitizeNodeId(best.node_id),
+    cover: {
+      origin: 'ORIGINAL_COVER',
+      has_original_pdf_cover: true,
+      source_pdf_page: 0,
+      asset_path: best.asset_path,
+      bbox: [...best.anchor.normalized_bbox],
+      width: best.width,
+      height: best.height,
+      aspect_ratio: ratio,
+      affects_book_completeness: false,
+      note: 'Изображение извлечено с титульной/обложечной страницы (page_index=0) встроенного source.pdf без художественной переработки.',
+    },
+  };
+}
+
+function findMatchingCaptionNodeId(
+  figureBlock: Extract<ReaderBlock, { kind: 'figure' }>,
+  pageBlocks: ReaderBlock[],
+  isCover: boolean,
+): string | null {
+  const captionText = figureBlock.caption?.replace(/\s+/g, ' ').trim();
+  if (captionText) {
+    const figNumMatch = captionText.match(/^(?:рис\.?|рисунок|fig\.?|figure)\s*(\d+)/i);
+    if (figNumMatch) {
+      const figRe = new RegExp(`^(?:рис\\.?|рисунок|fig\\.?|figure)\\s*${figNumMatch[1]}(?:\\D|$)`, 'i');
+      const matched = pageBlocks.find(
+        (b) =>
+          (b.kind === 'caption' || b.kind === 'paragraph') &&
+          figRe.test(b.text.replace(/\s+/g, ' ').trim()),
+      );
+      if (matched) return sanitizeNodeId(matched.node_id);
+    }
+    const prefix = captionText.slice(0, 28).toLowerCase();
+    const byPrefix = pageBlocks.find(
+      (b) =>
+        b.kind === 'caption' &&
+        b.text.replace(/\s+/g, ' ').trim().toLowerCase().startsWith(prefix),
+    );
+    if (byPrefix) return sanitizeNodeId(byPrefix.node_id);
+  }
+  if (isCover) {
+    const coverCaption = pageBlocks.find(
+      (b) =>
+        (b.kind === 'caption' || b.kind === 'paragraph') &&
+        /(?:иллюстрация на обложке|обложка|cover artwork|cover illustration)/i.test(b.text),
+    );
+    if (coverCaption) return sanitizeNodeId(coverCaption.node_id);
+  }
+  return null;
+}
+
+function collectTocNavigation(
+  entries: ReaderDocument['toc'],
+  parentNodeId: string | null,
+  navOut: TocNavigationEntry[],
+  ambiguousTitlesOut: string[],
+): void {
+  for (const entry of entries) {
+    const safeNodeId = entry.node_id ? sanitizeNodeId(entry.node_id) : sanitizeNodeId(entry.toc_id);
+    const level: 1 | 2 | 3 = entry.level <= 1 ? 1 : entry.level === 2 ? 2 : 3;
+    const isAmbiguous = entry.verification_status === 'ambiguous' || Boolean(entry.ambiguity_note);
+    if (isAmbiguous) ambiguousTitlesOut.push(entry.title);
+    navOut.push({
+      node_id: safeNodeId,
+      title: entry.title,
+      level,
+      page_index: entry.pdf_page_index ?? null,
+      printed_page_label: entry.printed_page_label ?? null,
+      parent_node_id: parentNodeId,
+      ambiguous: isAmbiguous,
+      sources: [...entry.sources],
+    });
+    if (entry.children.length > 0) {
+      collectTocNavigation(entry.children, safeNodeId, navOut, ambiguousTitlesOut);
+    }
+  }
+}
+
 /**
  * Pure Stage 1 builder for the `production_lite + minimal` Production BookPackage layer.
  * - Preserves full text without 320-char truncation (`never_truncate`)
@@ -173,10 +301,20 @@ export function buildProductionLiteLayer(input: BuildProductionLiteInput): Produ
     pageNodeIds.set(i, []);
   }
 
+  const { cover: detectedCover, coverNodeId } = detectOriginalCover(readerDoc);
+  const blocksByPage = new Map<number, ReaderBlock[]>();
+  for (const b of readerDoc.blocks) {
+    const list = blocksByPage.get(b.page_index) ?? [];
+    list.push(b);
+    blocksByPage.set(b.page_index, list);
+  }
+
   // Track heading stack to populate parent_node_id deterministically
   const headingStack: Array<{ level: 1 | 2 | 3; nodeId: string }> = [];
   const seenNodeIds = new Set<string>();
   const bookSourceBlocks: BookSourceBlock[] = [];
+  const encodingWarningNodeIds: string[] = [];
+  const failedAnchorNodeIds: string[] = [];
 
   let totalAnchors = 0;
   let passedAnchors = 0;
@@ -221,17 +359,33 @@ export function buildProductionLiteLayer(input: BuildProductionLiteInput): Produ
         : 'processed';
 
     const rawText = resolveBlockRawText(block);
+    const rawTextHash = computeFullQuoteHash(rawText);
     const normalizedText = block.normalized_text ?? null;
     const normalizedTextSha256 =
       normalizedText !== null ? computeFullQuoteHash(normalizedText) : null;
+    const textDiffKind: TextDiffKind =
+      normalizedText === null
+        ? 'none'
+        : normalizedText === rawText
+          ? 'identical'
+          : 'whitespace_or_dehyphenation';
+    const dehyphenationCount =
+      'dehyphenation_count' in block && typeof block.dehyphenation_count === 'number'
+        ? block.dehyphenation_count
+        : 0;
 
     const anchors = toProductionAnchors(block, rawText);
     totalAnchors += anchors.length;
     if (block.anchor.anchor_check === 'passed') passedAnchors += anchors.length;
-    else if (block.anchor.anchor_check === 'failed') failedAnchors += anchors.length;
-    else notCheckedAnchors += anchors.length;
+    else if (block.anchor.anchor_check === 'failed') {
+      failedAnchors += anchors.length;
+      failedAnchorNodeIds.push(nodeId);
+    } else notCheckedAnchors += anchors.length;
 
-    if (block.has_encoding_warning) blocksWithEncodingWarning++;
+    if (block.has_encoding_warning) {
+      blocksWithEncodingWarning++;
+      encodingWarningNodeIds.push(nodeId);
+    }
 
     const statusNotes: string[] = [];
     if (block.encoding_warning_note) statusNotes.push(block.encoding_warning_note);
@@ -255,12 +409,16 @@ export function buildProductionLiteLayer(input: BuildProductionLiteInput): Produ
       page_index: block.page_index,
       printed_page_label: block.printed_page_label ?? null,
       parent_node_id: parentNodeId,
+      section_title: block.section_title ?? null,
       heading_level: headingLevel,
       role_tag: block.role_tag ?? null,
       language: resolveBlockLanguage(block, extraction, primaryLanguage),
       raw_text: rawText,
+      raw_text_hash: rawTextHash,
       normalized_text: normalizedText,
       normalized_text_sha256: normalizedTextSha256,
+      text_diff_kind: textDiffKind,
+      dehyphenation_count: dehyphenationCount,
       source_block_ids: [...block.source_block_ids],
       anchors,
       status,
@@ -270,15 +428,26 @@ export function buildProductionLiteLayer(input: BuildProductionLiteInput): Produ
       sourceBlock.table_summary = {
         headers: [...block.headers],
         row_count: block.rows.length,
+        header_detected: block.headers.length >= 2,
+        column_split_confidence: block.headers.length >= 2 ? 'delimited' : 'unparsed_lines',
       };
     } else if (block.kind === 'formula') {
       sourceBlock.formula_summary = {
         latex_hint: block.latex_hint ?? null,
+        is_verified: false,
       };
     } else if (block.kind === 'figure') {
+      const isCover = coverNodeId !== null && nodeId === coverNodeId;
+      const captionNodeId = findMatchingCaptionNodeId(
+        block,
+        blocksByPage.get(block.page_index) ?? [],
+        isCover,
+      );
       sourceBlock.figure_summary = {
         asset_path: block.asset_path ?? null,
         caption: block.caption ?? null,
+        caption_node_id: captionNodeId,
+        is_cover: isCover,
         width: block.width,
         height: block.height,
       };
@@ -301,6 +470,9 @@ export function buildProductionLiteLayer(input: BuildProductionLiteInput): Produ
   let unknownPages = 0;
   let pagesWithEncodingWarning = 0;
 
+  const ocrCandidatePageIndices: number[] = [];
+  const encodingWarningPageIndices: number[] = [];
+
   for (let i = 0; i < pageCount; i++) {
     const extPage = extraction.pages[i];
     const readerPage = readerDoc.pages[i];
@@ -312,13 +484,20 @@ export function buildProductionLiteLayer(input: BuildProductionLiteInput): Produ
     const recommendedAction = readerPage?.coverage?.recommended_action ?? (hasTextLayer ? 'use_native' : 'review');
 
     if (coverageClass === 'digital_text') digitalTextPages++;
-    else if (coverageClass === 'scanned_page') scannedPages++;
-    else if (coverageClass === 'corrupted_text_layer') corruptedTextLayerPages++;
-    else if (coverageClass === 'mixed_page') mixedPages++;
+    else if (coverageClass === 'scanned_page') {
+      scannedPages++;
+      ocrCandidatePageIndices.push(i);
+    } else if (coverageClass === 'corrupted_text_layer') {
+      corruptedTextLayerPages++;
+      ocrCandidatePageIndices.push(i);
+    } else if (coverageClass === 'mixed_page') mixedPages++;
     else unknownPages++;
 
     const hasEncodingWarning = readerPage?.has_encoding_warning ?? false;
-    if (hasEncodingWarning) pagesWithEncodingWarning++;
+    if (hasEncodingWarning) {
+      pagesWithEncodingWarning++;
+      encodingWarningPageIndices.push(i);
+    }
 
     pageMapEntries.push({
       page_index: i,
@@ -336,6 +515,10 @@ export function buildProductionLiteLayer(input: BuildProductionLiteInput): Produ
       node_ids: pageNodeIds.get(i) ?? [],
     });
   }
+
+  const tocNavigation: TocNavigationEntry[] = [];
+  const tocAmbiguousTitles: string[] = [];
+  collectTocNavigation(readerDoc.toc, null, tocNavigation, tocAmbiguousTitles);
 
   const ocrCandidatePages = scannedPages + corruptedTextLayerPages;
   const warnings: string[] = [];
@@ -411,6 +594,7 @@ export function buildProductionLiteLayer(input: BuildProductionLiteInput): Produ
     book_id: extraction.book_id,
     page_count: pageCount,
     pages: pageMapEntries,
+    toc_navigation: tocNavigation,
   };
 
   const passport: PassportMetadataDocument = {
@@ -434,6 +618,7 @@ export function buildProductionLiteLayer(input: BuildProductionLiteInput): Produ
         ? [...passportOverrides.bibliographic_classifications]
         : [],
     },
+    cover: detectedCover,
     source_pdf_sha256: sourcePdfSha256,
     reconstruction_disclaimer: DEFAULT_RECONSTRUCTION_DISCLAIMER,
   };
@@ -510,6 +695,15 @@ export function buildProductionLiteLayer(input: BuildProductionLiteInput): Produ
         ocr_engine_executed: false,
         ocr_candidate_pages: ocrCandidatePages,
       },
+    },
+    diagnostics: {
+      ocr_candidate_page_indices: ocrCandidatePageIndices,
+      encoding_warning_page_indices: encodingWarningPageIndices,
+      encoding_warning_node_ids: encodingWarningNodeIds,
+      failed_anchor_node_ids: failedAnchorNodeIds,
+      toc_ambiguous_titles: tocAmbiguousTitles,
+      missing_page_gaps: [],
+      missing_page_detection_supported: false,
     },
     warnings,
     errors,

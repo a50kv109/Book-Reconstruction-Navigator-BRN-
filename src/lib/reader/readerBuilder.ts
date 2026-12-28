@@ -112,7 +112,9 @@ function buildSafeLatexHint(rawText: string): string | null {
     .replace(/₂/g, '_2')
     .replace(/ₓ/g, '_x')
     .replace(/ᵧ/g, '_y')
-    .replace(/Δ/g, '\\Delta ');
+    .replace(/Δ/g, '\\Delta ')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
 }
 
 function unionBBox(boxes: BBox[]): BBox {
