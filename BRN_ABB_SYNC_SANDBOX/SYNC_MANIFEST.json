@@ -1,0 +1,109 @@
+{
+  "manifestVersion": "1.0.0",
+  "status": "BRN-ABB-INTEGRATION-REVIEW — ANALYSIS ONLY / FOR OWNER REVIEW",
+  "generatedAt": "2026-12-28T16:27:23.594Z",
+  "mode": "analysis_only_no_production_changes",
+  "brn": {
+    "role": "Stage 1 producer (Book Reconstruction Navigator)",
+    "gitMetadataPresentInContainer": false,
+    "typecheckStatus": "PASS (tsc --noEmit, EXIT:0)",
+    "unitTestsStatus": "PASS (61/61 tests, 0 fail, 13626.74 ms)",
+    "protectedPathsModified": false,
+    "protectedPaths": [
+      "src/",
+      "schemas/",
+      "docs/",
+      "package.json",
+      "tsconfig.json",
+      "ABB_SANDBOX/"
+    ]
+  },
+  "abbSnapshot": {
+    "repository": "https://github.com/a50kv109/Android-Book-Builder-ABB",
+    "localPath": "BRN_ABB_SYNC_SANDBOX/ABB_SNAPSHOT",
+    "commit": "f95bfb446c734b6be7aaac149da01c6fe1e8b33c",
+    "commitTimestamp": "2026-12-28T16:11:38Z",
+    "mainCommitBefore0a0Docs": "6303983796ee6f54ae830a8df7047c4150e55804",
+    "searchCoreProposalBranchCommit": "18f2190b47bb7d88b7031d710ba17425db30e983",
+    "activeSchemas": "schemas/production-bpkg-v1.0.0-draft/ (Draft rev. 2)",
+    "kotlinImporterLinesOfCode": 0,
+    "gitDirectoryRemoved": true
+  },
+  "legacySandbox": {
+    "path": "ABB_SANDBOX/",
+    "abbCommit": "4c4f97e7bec30d3b806a464e74c8ee30e93fef07",
+    "abbCommitTimestamp": "2026-12-27T11:00:40Z",
+    "modified": false
+  },
+  "sourceFixture": {
+    "path": "examples/fixtures/intro_mechanics_test_book.pdf",
+    "sizeBytes": 4644777,
+    "sha256": "15d6c47d88431813b568e2c05af3230c6e6a0b23ae2058041157082e514102b6",
+    "bookId": "book_15d6c47d88431813",
+    "pageCount": 24,
+    "extractPlusReaderMs": 2408
+  },
+  "bpkgFixtures": [
+    {
+      "path": "BRN_ABB_SYNC_SANDBOX/BPKG_FIXTURES/book_15d6c47d88431813.production_lite_minimal.bpkg",
+      "sizeBytes": 9568344,
+      "totalUncompressedBytes": 10422891,
+      "zipEntryCount": 21,
+      "sha256": "71420e3def7b7ea0d08a9c464b458b6c9fffedc658a3aec517bae10c326b167c",
+      "buildTimeMs": 355,
+      "searchDbIncluded": true,
+      "searchDbSizeBytes": 319488,
+      "searchDbMethod": 0,
+      "brnValidatorValid": true,
+      "brnValidatorIssuesCount": 0
+    },
+    {
+      "path": "BRN_ABB_SYNC_SANDBOX/BPKG_FIXTURES/book_15d6c47d88431813.production_lite_minimal.no_search.bpkg",
+      "sizeBytes": 9248713,
+      "totalUncompressedBytes": 10103250,
+      "zipEntryCount": 20,
+      "sha256": "12c45eaa4bbf0bb91eb01241c73e76d18ef9b856b3614207b363d4f8b6d7c2ef",
+      "buildTimeMs": 311,
+      "searchDbIncluded": false,
+      "brnValidatorValid": true,
+      "brnValidatorIssuesCount": 0
+    }
+  ],
+  "scaleCheck50Mb": {
+    "inputPdfBytes": 52428800,
+    "pages": 24,
+    "blocks": 283,
+    "bpkgSizeBytes": 52524070,
+    "bpkgUncompressedBytes": 53378384,
+    "zipEntryCount": 13,
+    "totalMs": 3484,
+    "rssMb": 709.3,
+    "heapUsedMb": 123.6,
+    "externalMb": 187.4,
+    "over50MbRejectionCode": "FILE_TOO_LARGE"
+  },
+  "configuredLimits": {
+    "DEFAULT_MAX_PDF_SIZE_BYTES": 52428800,
+    "maxEntries": 512,
+    "maxSingleFileBytes": 67108864,
+    "maxTotalUncompressedBytes": 134217728,
+    "maxCompressionRatio": 100
+  },
+  "validationDisclosures": {
+    "ajvRuntimeAvailable": false,
+    "ajvUnavailableReason": "ABB_SANDBOX/node_modules/ajv is not installed in this container",
+    "liveCheckPerformed": "directRev2ContractAudit against BRN_ABB_SYNC_SANDBOX/ABB_SNAPSHOT/schemas/production-bpkg-v1.0.0-draft/",
+    "historicalAjv2020CountsFromLegacySandbox": {
+      "source": "ABB_SANDBOX/SANDBOX_COMPATIBILITY_REPORT.md",
+      "withSearchDb": 19240,
+      "withoutSearchDb": 19238
+    }
+  },
+  "documents": [
+    "BRN_ABB_SYNC_SANDBOX/CONTRACT_ANALYSIS/BRN_ABB_INTEGRATION_CURRENT_STATE.md",
+    "BRN_ABB_SYNC_SANDBOX/CONTRACT_ANALYSIS/BRN_ABB_REQUIREMENTS_DELTA.md",
+    "BRN_ABB_SYNC_SANDBOX/PROPOSED_CHANGES/BRN_PRODUCTION_CHANGE_PROPOSAL.md",
+    "BRN_ABB_SYNC_SANDBOX/CONTRACT_ANALYSIS/BRN_BPKG_COMPATIBILITY_MATRIX.md",
+    "BRN_ABB_SYNC_SANDBOX/TEST_RESULTS/BRN_ABB_INTEGRATION_TEST_PLAN.md"
+  ]
+}
