@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { PageCoverageClass } from '../extraction/textCoverageRouter';
+import type { PageCoverageClass } from '../extraction/textCoverageRouter.ts';
 
 const BOOK_ID_RE = /^book_[a-f0-9]{16,64}$/;
 

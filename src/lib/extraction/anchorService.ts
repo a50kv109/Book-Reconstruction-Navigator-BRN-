@@ -8,7 +8,7 @@ import type {
   PageAnchor,
   RegionAnchor,
   TextAnchor,
-} from '../../types/extraction';
+} from '../../types/extraction.ts';
 
 /**
  * Legacy M0.2 quote hash (32-hex prefix of SHA-256).

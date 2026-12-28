@@ -4,7 +4,7 @@ import type {
   FontInformation,
   NormalizedBBox,
   VerificationStatus,
-} from './extraction';
+} from './extraction.ts';
 
 export type TocSourceKind = 'pdf_bookmark' | 'printed_toc' | 'heading';
 

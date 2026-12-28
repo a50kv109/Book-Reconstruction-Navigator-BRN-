@@ -1,22 +1,22 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ExtractionDocument } from '../../types/extraction';
-import type { BpkgBuildSummary, ReaderDocument } from '../../types/dualRepresentation';
-import { validateBookPackagePayload } from '../bookPackageValidator';
-import { toM02Toc } from '../reader/readerBuilder';
-import { buildSearchDatabaseBuffer } from './searchIndexBuilder';
-import { createSafeZipBuffer, type ZipEntryInput } from './safeZip';
-import { verifyBookPackageBuffer } from './bpkgReader';
-import { buildProductionLiteLayer, type ProductionPassportOverrides } from './productionExporter';
-import { validateProductionBookPackage } from './productionValidator';
+import type { ExtractionDocument } from '../../types/extraction.ts';
+import type { BpkgBuildSummary, ReaderDocument } from '../../types/dualRepresentation.ts';
+import { validateBookPackagePayload } from '../bookPackageValidator.ts';
+import { toM02Toc } from '../reader/readerBuilder.ts';
+import { buildSearchDatabaseBuffer } from './searchIndexBuilder.ts';
+import { createSafeZipBuffer, type ZipEntryInput } from './safeZip.ts';
+import { verifyBookPackageBuffer } from './bpkgReader.ts';
+import { buildProductionLiteLayer, type ProductionPassportOverrides } from './productionExporter.ts';
+import { validateProductionBookPackage } from './productionValidator.ts';
 import {
   isSupportedProductionCombination,
   type CompletenessTier,
   type PackageKind,
   type PackageVariant,
   type ProductionReadiness,
-} from './productionTypes';
+} from './productionTypes.ts';
 
 const BRN_PRODUCER_VERSION = '0.1.0-m1.5';
 

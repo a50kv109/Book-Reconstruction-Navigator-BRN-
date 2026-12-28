@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import type { ExtractionDocument } from '../../types/extraction';
-import type { UnpackedBookPackage } from './bpkgReader';
-import { extractPdfStructure } from '../extraction/pdfExtractionEngine';
+import type { ExtractionDocument } from '../../types/extraction.ts';
+import type { UnpackedBookPackage } from './bpkgReader.ts';
+import { extractPdfStructure } from '../extraction/pdfExtractionEngine.ts';
 
 export interface ReaderRecoveryResult {
   status: 'restored' | 'incomplete';

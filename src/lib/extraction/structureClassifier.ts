@@ -3,7 +3,7 @@ import type {
   DetectedElementKind,
   FontInformation,
   VerificationStatus,
-} from '../../types/extraction';
+} from '../../types/extraction.ts';
 
 export interface ClassificationResult {
   detected_kind: DetectedElementKind;

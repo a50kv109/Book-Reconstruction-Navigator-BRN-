@@ -1,4 +1,4 @@
-import type { LanguageHint } from '../../types/extraction';
+import type { LanguageHint } from '../../types/extraction.ts';
 
 /**
  * Lightweight script-based language hint compatible with future AAM-Language-Kernels integration.

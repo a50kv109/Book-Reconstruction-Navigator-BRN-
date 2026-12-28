@@ -2,9 +2,9 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { BookSearchHit, ReaderBlock, ReaderBlockKind, ReaderDocument } from '../../types/dualRepresentation';
-import type { AnchorCheckStatus, NormalizedBBox } from '../../types/extraction';
-import { buildNormalizedTextViews, foldYoToE } from '../reader/textNormalizer';
+import type { BookSearchHit, ReaderBlock, ReaderBlockKind, ReaderDocument } from '../../types/dualRepresentation.ts';
+import type { AnchorCheckStatus, NormalizedBBox } from '../../types/extraction.ts';
+import { buildNormalizedTextViews, foldYoToE } from '../reader/textNormalizer.ts';
 
 interface SqliteStatement {
   run(...params: Array<string | number | null>): unknown;

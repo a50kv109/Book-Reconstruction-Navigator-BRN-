@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
-import type { BpkgVerificationIssue, BpkgVerifyResult } from '../../types/dualRepresentation';
-import { validateBookPackagePayload } from '../bookPackageValidator';
-import { readSafeZipBuffer, ZipSecurityError, type ZipExtractedEntry, type ZipSecurityLimits } from './safeZip';
-import { inspectSearchDatabaseBuffer } from './searchIndexBuilder';
-import { validateProductionBookPackage, type ProductionValidationOptions } from './productionValidator';
+import type { BpkgVerificationIssue, BpkgVerifyResult } from '../../types/dualRepresentation.ts';
+import { validateBookPackagePayload } from '../bookPackageValidator.ts';
+import { readSafeZipBuffer, ZipSecurityError, type ZipExtractedEntry, type ZipSecurityLimits } from './safeZip.ts';
+import { inspectSearchDatabaseBuffer } from './searchIndexBuilder.ts';
+import { validateProductionBookPackage, type ProductionValidationOptions } from './productionValidator.ts';
 
 const REQUIRED_JSON_FILES = [
   'manifest.json',

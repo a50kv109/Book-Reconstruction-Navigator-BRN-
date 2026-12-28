@@ -1,6 +1,6 @@
-import type { ExtractionDocument } from '../../types/extraction';
-import type { ReaderBlock, ReaderDocument } from '../../types/dualRepresentation';
-import { computeFullQuoteHash } from '../extraction/anchorService';
+import type { ExtractionDocument } from '../../types/extraction.ts';
+import type { ReaderBlock, ReaderDocument } from '../../types/dualRepresentation.ts';
+import { computeFullQuoteHash } from '../extraction/anchorService.ts';
 import {
   PRODUCTION_CONTRACT_VERSION,
   createDefaultStatusEnvelope,
@@ -21,7 +21,7 @@ import {
   type ReadinessReportDocument,
   type TextDiffKind,
   type TocNavigationEntry,
-} from './productionTypes';
+} from './productionTypes.ts';
 
 export const PRODUCTION_REQUIRED_FILES = [
   'package-meta.json',

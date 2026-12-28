@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import type { BpkgVerificationIssue } from '../../types/dualRepresentation';
-import { computeFullQuoteHash } from '../extraction/anchorService';
-import { PRODUCTION_REQUIRED_FILES } from './productionExporter';
+import type { BpkgVerificationIssue } from '../../types/dualRepresentation.ts';
+import { computeFullQuoteHash } from '../extraction/anchorService.ts';
+import { PRODUCTION_REQUIRED_FILES } from './productionExporter.ts';
 import {
   SHA256_HEX_RE,
   isSupportedProductionCombination,
@@ -9,7 +9,7 @@ import {
   type CompletenessTier,
   type PackageVariant,
   type ProductionReadiness,
-} from './productionTypes';
+} from './productionTypes.ts';
 
 export interface ProductionValidationOptions {
   /** OD-06: working packages are rejected as production by default. */

@@ -1,5 +1,5 @@
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
-import type { PdfBookmarkItem } from '../../types/dualRepresentation';
+import type { PdfBookmarkItem } from '../../types/dualRepresentation.ts';
 
 interface RawOutlineNode {
   title?: string;

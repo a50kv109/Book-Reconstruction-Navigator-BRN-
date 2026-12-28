@@ -30,8 +30,22 @@ export const DEFAULT_ZIP_LIMITS: ZipSecurityLimits = {
 };
 
 export class ZipSecurityError extends Error {
+  public readonly code:
+    | 'INVALID_ZIP'
+    | 'ZIP_SLIP'
+    | 'UNSAFE_PATH'
+    | 'SYMLINK_FORBIDDEN'
+    | 'DUPLICATE_ENTRY'
+    | 'TOO_MANY_ENTRIES'
+    | 'ENTRY_TOO_LARGE'
+    | 'TOTAL_TOO_LARGE'
+    | 'COMPRESSION_RATIO_EXCEEDED'
+    | 'UNSUPPORTED_METHOD'
+    | 'CRC_MISMATCH'
+    | 'ENCRYPTED_ENTRY';
+
   constructor(
-    public readonly code:
+    code:
       | 'INVALID_ZIP'
       | 'ZIP_SLIP'
       | 'UNSAFE_PATH'
@@ -47,6 +61,7 @@ export class ZipSecurityError extends Error {
     message: string,
   ) {
     super(message);
+    this.code = code;
     this.name = 'ZipSecurityError';
   }
 }

@@ -1,5 +1,5 @@
-import type { ExtractionDocument, VerificationStatus } from '../../types/extraction';
-import type { ReaderDocument } from '../../types/dualRepresentation';
+import type { ExtractionDocument, VerificationStatus } from '../../types/extraction.ts';
+import type { ReaderDocument } from '../../types/dualRepresentation.ts';
 
 // NOTE: 'anchors_passed' reflects automated geometric validation ONLY and never means human CHECKED verification (A2).
 export type ReconstructionConfidenceState = 'observed' | 'extracted' | 'structured' | 'anchors_passed' | 'ambiguous' | 'not_processed' | 'rejected';

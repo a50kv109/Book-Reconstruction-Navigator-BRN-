@@ -9,7 +9,7 @@ import type {
   TocManualOverride,
   UserBookmark,
   UserNote,
-} from '../../types/dualRepresentation';
+} from '../../types/dualRepresentation.ts';
 
 const BOOK_ID_RE = /^book_[a-f0-9]{16,64}$/;
 const ALLOWED_FONTS = new Set<ReaderFontFamily>(['literata', 'georgia', 'sans', 'serif', 'mono']);

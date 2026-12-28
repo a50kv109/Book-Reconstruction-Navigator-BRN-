@@ -3,13 +3,13 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { CoordinateNormalizer } from './coordinateNormalizer';
-import { detectTextLanguageHint } from './languageDetector';
-import { buildPageAnchor, buildRegionAnchor, buildTextAnchor, validateAnchor } from './anchorService';
-import { classifyTextBlock } from './structureClassifier';
-import { encodePixelsToPng } from './pngEncoder';
-import { NativePdfTextProvider, type PageTextProvider } from './pageTextProvider';
-import { buildBookPackagePreview } from './bookPackageMapper';
+import { CoordinateNormalizer } from './coordinateNormalizer.ts';
+import { detectTextLanguageHint } from './languageDetector.ts';
+import { buildPageAnchor, buildRegionAnchor, buildTextAnchor, validateAnchor } from './anchorService.ts';
+import { classifyTextBlock } from './structureClassifier.ts';
+import { encodePixelsToPng } from './pngEncoder.ts';
+import { NativePdfTextProvider, type PageTextProvider } from './pageTextProvider.ts';
+import { buildBookPackagePreview } from './bookPackageMapper.ts';
 import type {
   BBox,
   DetectedElementKind,
@@ -22,7 +22,7 @@ import type {
   ExtractionSummary,
   FontInformation,
   VerificationStatus,
-} from '../../types/extraction';
+} from '../../types/extraction.ts';
 
 export const EXTRACTION_VERSION = '1.1.1';
 
@@ -206,10 +206,16 @@ export class PdfMetadataExtractor {
  * 3. TextBlockExtractor — groups real PDF text runs into reading-order visual lines & structural blocks.
  */
 export class TextBlockExtractor {
+  private readonly normalizer: CoordinateNormalizer;
+  private readonly textProvider: PageTextProvider;
+
   constructor(
-    private readonly normalizer: CoordinateNormalizer,
-    private readonly textProvider: PageTextProvider,
-  ) {}
+    normalizer: CoordinateNormalizer,
+    textProvider: PageTextProvider,
+  ) {
+    this.normalizer = normalizer;
+    this.textProvider = textProvider;
+  }
 
   async extractBlocks(params: {
     page: PdfJsPage;
@@ -477,7 +483,11 @@ export class TextBlockExtractor {
  * 4. ImageExtractor — detects embedded PDF image XObjects with exact CTM bboxes & exports real PNG files.
  */
 export class ImageExtractor {
-  constructor(private readonly normalizer: CoordinateNormalizer) {}
+  private readonly normalizer: CoordinateNormalizer;
+
+  constructor(normalizer: CoordinateNormalizer) {
+    this.normalizer = normalizer;
+  }
 
   async extractImages(params: {
     page: PdfJsPage;
@@ -628,10 +638,16 @@ export class ImageExtractor {
  * 5. PageExtractor — extracts a single page's geometry, text blocks, and images.
  */
 export class PageExtractor {
+  private readonly textExtractor: TextBlockExtractor;
+  private readonly imageExtractor: ImageExtractor;
+
   constructor(
-    private readonly textExtractor: TextBlockExtractor,
-    private readonly imageExtractor: ImageExtractor,
-  ) {}
+    textExtractor: TextBlockExtractor,
+    imageExtractor: ImageExtractor,
+  ) {
+    this.textExtractor = textExtractor;
+    this.imageExtractor = imageExtractor;
+  }
 
   async extractPage(params: {
     doc: PdfJsDoc;

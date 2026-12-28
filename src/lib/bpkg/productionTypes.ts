@@ -1,4 +1,4 @@
-import type { AnchorCheckStatus, NormalizedBBox } from '../../types/extraction';
+import type { AnchorCheckStatus, NormalizedBBox } from '../../types/extraction.ts';
 
 /**
  * Production BookPackage contract types (Stage 0).

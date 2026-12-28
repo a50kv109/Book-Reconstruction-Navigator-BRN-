@@ -1,10 +1,10 @@
-import { validateBookPackagePayload } from '../bookPackageValidator';
+import { validateBookPackagePayload } from '../bookPackageValidator.ts';
 import type {
   BookPackageMappingPreview,
   ExtractedPage,
   ExtractionDocumentMetadata,
   ExtractionSummary,
-} from '../../types/extraction';
+} from '../../types/extraction.ts';
 
 function sanitizeNodeId(raw: string): string {
   const cleaned = raw.replace(/[^A-Za-z0-9._:-]/g, '_');

@@ -1,4 +1,4 @@
-import type { BBox, NormalizedBBox } from '../../types/extraction';
+import type { BBox, NormalizedBBox } from '../../types/extraction.ts';
 
 function round4(n: number): number {
   return Math.round(n * 10000) / 10000;

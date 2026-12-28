@@ -1,4 +1,4 @@
-import type { ValidationIssue, ValidationResult } from '../types/factory';
+import type { ValidationIssue, ValidationResult } from '../types/factory.ts';
 
 const BOOK_ID_RE = /^book_[a-f0-9]{16,64}$/;
 const BCP47_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;

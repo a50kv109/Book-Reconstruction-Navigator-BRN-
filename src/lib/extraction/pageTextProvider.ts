@@ -1,4 +1,4 @@
-import type { ExtractionMethod } from '../../types/extraction';
+import type { ExtractionMethod } from '../../types/extraction.ts';
 
 export interface PageTextPayload {
   pageIndex: number;

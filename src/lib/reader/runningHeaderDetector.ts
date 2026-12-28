@@ -1,4 +1,4 @@
-import type { ExtractedPage, ExtractedTextBlock } from '../../types/extraction';
+import type { ExtractedPage, ExtractedTextBlock } from '../../types/extraction.ts';
 
 export type MarginBlockRole = 'running_header' | 'page_number' | null;
 

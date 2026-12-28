@@ -4,7 +4,7 @@ import type {
   ExtractionDocument,
   NormalizedBBox,
   VerificationStatus,
-} from '../../types/extraction';
+} from '../../types/extraction.ts';
 import type {
   PdfBookmarkItem,
   ReaderBlock,
@@ -19,10 +19,10 @@ import type {
   ReaderTableRow,
   ReaderTocEntry,
   TocSourceKind,
-} from '../../types/dualRepresentation';
-import { summarizeDocumentTextCoverage } from '../extraction/textCoverageRouter';
-import { detectRunningHeadersAndPageNumbers } from './runningHeaderDetector';
-import { buildNormalizedTextViews } from './textNormalizer';
+} from '../../types/dualRepresentation.ts';
+import { summarizeDocumentTextCoverage } from '../extraction/textCoverageRouter.ts';
+import { detectRunningHeadersAndPageNumbers } from './runningHeaderDetector.ts';
+import { buildNormalizedTextViews } from './textNormalizer.ts';
 
 function sanitizeId(raw: string): string {
   return raw.replace(/[^A-Za-z0-9._:-]/g, '_').slice(0, 128) || 'node_0';

@@ -1,6 +1,6 @@
 import { inflateSync } from 'node:zlib';
-import { encodePixelsToPng } from '../extraction/pngEncoder';
-import type { NormalizedBBox } from '../../types/extraction';
+import { encodePixelsToPng } from '../extraction/pngEncoder.ts';
+import type { NormalizedBBox } from '../../types/extraction.ts';
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 

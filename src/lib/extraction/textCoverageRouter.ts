@@ -1,4 +1,4 @@
-import type { ExtractedPage } from '../../types/extraction';
+import type { ExtractedPage } from '../../types/extraction.ts';
 
 export type PageCoverageClass =
   | 'digital_text'
