@@ -4,7 +4,7 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Status: Public Preview / Early Development](https://img.shields.io/badge/Status-Public%20Preview%20%2F%20Early%20Development-orange.svg)]()
-[![Tests: 53/53 Passing](https://img.shields.io/badge/Tests-53%2F53%20Passing-success.svg)]()
+[![Tests: 66/66 Passing](https://img.shields.io/badge/Tests-66%2F66%20Passing-success.svg)]()
 
 > **Исходный код BRN доступен сейчас** в этом [GitHub-репозитории](https://github.com/a50kv109/Book-Reconstruction-Navigator-BRN-) и как [ZIP-архив ветки main](https://github.com/a50kv109/Book-Reconstruction-Navigator-BRN-/archive/refs/heads/main.zip). Установочный пакет Linux планируется включить в первый GitHub Release после проверки приложения. **Физическая установка на Linux Mint 22.3 Cinnamon: `NOT VERIFIED`.**
 
@@ -42,7 +42,7 @@ Reader Representation (адаптивный текст, оглавление, FT
 | :--- | :---: | :--- |
 | **PDF Intake & 50 MB Scale** | `VERIFIED` | Приём файлов до 50 МБ (настраивается до 200 МБ), дедупликация SHA-256, шкала 10..50 МБ проверена тестами. |
 | **Dual Representation & FTS5** | `VERIFIED` | Синхронизированный ридер, многоисточниковое TOC, SQLite FTS5 с морфологией (`ё→е`, `bm25`). |
-| **BookPackage Schema M0.2** | `IMPLEMENTED` | Замороженные JSON Schema, сборка и проверка `.bpkg` архивов (12 открытых замечаний в `SCHEMA_ISSUES.md`). |
+| **BookPackage Schema M0.2** | `IMPLEMENTED` | Замороженные JSON Schema (Draft 2020-12), сборка и проверка `.bpkg` архивов + независимая проверка **Ajv2020** (см. [`docs/13_STAGE3/README.md`](docs/13_STAGE3/README.md)). |
 | **BRN UI Phase 1 & 2** | `VERIFIED` | Библиотека (`Library`), рабочая область (`Book Workspace`), боковое TOC, темы, сохранение позиции. |
 | **Linux Desktop Packaging** | `BUILT` / `TESTED` | Локально собран автономный `.deb` (`0.1.0-m1.5`, ~59.8 МБ со встроенным Node.js `v22.23.2`, `Depends: ghostscript`) и `AppDir`; smoke и полный API E2E проверены против распакованного payload без системного Node 22. Физическая установка отдельно не подтверждена. |
 | **Linux Mint Physical Install** | `NOT VERIFIED` | Физическая установка пакета на реальной Mint 22.3 ожидает проверки владельцем. |
@@ -73,7 +73,7 @@ bun run dev
 
 ### Команды проверки:
 ```bash
-npm test               # Подготовка ignored fixture и запуск 53 модульных и регрессионных тестов
+npm test               # Подготовка ignored fixture и запуск 66 модульных и регрессионных тестов
 npm run bench:scale    # Бенчмарк масштабирования PDF до 50 МБ
 npm run lint           # Проверка типов TypeScript (tsc --noEmit)
 npm run build          # Production-сборка Vite
@@ -112,6 +112,7 @@ npm run pack:linux     # Сборка дистрибутивных пакето�
 - [CONTRIBUTING.md](CONTRIBUTING.md) — правила внесения изменений и инварианты кодовой базы.
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — кодекс поведения сообщества.
 - [SECURITY.md](SECURITY.md) — политика безопасности и отчёт об уязвимостях.
+- [docs/13_STAGE3/README.md](docs/13_STAGE3/README.md) — документация Этапа 3: `BPKG v1`, `search.db`, `Ajv2020`, контракт BRN ↔ ABB и ограничения.
 - [docs/README.md](docs/README.md) — полный каталог проектной документации.
 
 ---

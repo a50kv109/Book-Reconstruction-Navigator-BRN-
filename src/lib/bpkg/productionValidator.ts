@@ -92,6 +92,7 @@ export function validateProductionBookPackage(
   };
 
   const manifestRaw = parseJson('manifest.json');
+  const nodesRaw = parseJson('nodes.json');
   const relationsRaw = parseJson('relations.json');
   const metaRaw = parseJson('package-meta.json');
   const bookSourceRaw = parseJson('content/book-source.json');
@@ -213,6 +214,7 @@ export function validateProductionBookPackage(
   const blockNodeIds = new Set<string>();
   const blockPageMap = new Map<string, number>();
   const parentRefs: Array<{ nodeId: string; parentId: string; path: string }> = [];
+  const captionRefs: Array<{ nodeId: string; captionNodeId: string; path: string }> = [];
   let prevReadingOrder = -1;
 
   if (isRecord(bookSourceRaw)) {
@@ -282,13 +284,22 @@ export function validateProductionBookPackage(
           }
         }
 
-        if (isRecord(blk.figure_summary) && typeof blk.figure_summary.asset_path === 'string' && blk.figure_summary.asset_path.length > 0) {
-          if (!byPath.has(blk.figure_summary.asset_path)) {
-            pushErr(
-              'PROD_FIGURE_ASSET_MISSING',
-              `Блок "${nodeId}" ссылается на отсутствующий в архиве файл "${blk.figure_summary.asset_path}".`,
-              blkPath,
-            );
+        if (isRecord(blk.figure_summary)) {
+          if (typeof blk.figure_summary.asset_path === 'string' && blk.figure_summary.asset_path.length > 0) {
+            if (!byPath.has(blk.figure_summary.asset_path)) {
+              pushErr(
+                'PROD_FIGURE_ASSET_MISSING',
+                `Блок "${nodeId}" ссылается на отсутствующий в архиве файл "${blk.figure_summary.asset_path}".`,
+                blkPath,
+              );
+            }
+          }
+          if (typeof blk.figure_summary.caption_node_id === 'string' && blk.figure_summary.caption_node_id.length > 0) {
+            captionRefs.push({
+              nodeId,
+              captionNodeId: blk.figure_summary.caption_node_id,
+              path: blkPath,
+            });
           }
         }
 
@@ -359,9 +370,33 @@ export function validateProductionBookPackage(
           );
         }
       }
+      for (const ref of captionRefs) {
+        if (!blockNodeIds.has(ref.captionNodeId)) {
+          pushErr(
+            'PROD_DANGLING_CAPTION_NODE_ID',
+            `Иллюстрация "${ref.nodeId}" ссылается на несуществующий caption_node_id "${ref.captionNodeId}".`,
+            ref.path,
+          );
+        }
+      }
     }
   } else if (bookSourceRaw !== undefined) {
     pushErr('PROD_BOOK_SOURCE_TYPE', 'content/book-source.json должен быть объектом.', 'content/book-source.json');
+  }
+
+  // Validate nodes.json figure asset_path references exist in archive
+  if (Array.isArray(nodesRaw)) {
+    for (let i = 0; i < nodesRaw.length; i++) {
+      const node = nodesRaw[i];
+      if (!isRecord(node)) continue;
+      if (typeof node.asset_path === 'string' && node.asset_path.length > 0 && !byPath.has(node.asset_path)) {
+        pushErr(
+          'PROD_NODE_ASSET_MISSING',
+          `Узел "${String(node.node_id ?? i)}" в nodes.json ссылается на отсутствующий файл "${node.asset_path}".`,
+          `nodes.json#[${i}]`,
+        );
+      }
+    }
   }
 
   // Validate navigation/page-map.json

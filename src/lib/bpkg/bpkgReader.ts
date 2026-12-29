@@ -4,6 +4,7 @@ import { validateBookPackagePayload } from '../bookPackageValidator.ts';
 import { readSafeZipBuffer, ZipSecurityError, type ZipExtractedEntry, type ZipSecurityLimits } from './safeZip.ts';
 import { inspectSearchDatabaseBuffer } from './searchIndexBuilder.ts';
 import { validateProductionBookPackage, type ProductionValidationOptions } from './productionValidator.ts';
+import { validateM02BundleWithAjv2020 } from './schemaAjvValidator.ts';
 
 const REQUIRED_JSON_FILES = [
   'manifest.json',
@@ -180,6 +181,12 @@ function verifyZipEntries(
     });
   }
 
+  // Independent JSON Schema Draft 2020-12 validation via Ajv2020 (additive; does not replace bookPackageValidator)
+  const ajvRes = validateM02BundleWithAjv2020(bundle);
+  for (const issue of ajvRes.issues) {
+    issues.push(issue);
+  }
+
   // Check source.pdf hash match for full/extended profiles
   let sourcePdfHashMatched: boolean | null = null;
   const manifestObj = (manifest && typeof manifest === 'object' && !Array.isArray(manifest))
@@ -295,6 +302,7 @@ function verifyZipEntries(
     source_pdf_hash_matched: sourcePdfHashMatched,
     schemas_valid: schemaRes.valid,
     strict_schemas_passed: schemaRes.strictPassed,
+    ajv_schemas_valid: ajvRes.valid,
     search_db_valid: searchDbValid,
     search_docs_count: searchDocsCount,
     book_id: bookId,

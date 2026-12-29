@@ -298,6 +298,7 @@ export interface BpkgVerifyResult {
   source_pdf_hash_matched: boolean | null;
   schemas_valid: boolean;
   strict_schemas_passed: boolean;
+  ajv_schemas_valid?: boolean;
   search_db_valid: boolean;
   search_docs_count: number;
   book_id: string | null;
