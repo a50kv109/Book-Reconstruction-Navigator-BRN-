@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "book_id": "book_0123456789abcdef",
+  "primary_source_id": "src_a97534a44dcdeb55",
+  "sources": [
+    {
+      "source_id": "src_a97534a44dcdeb55",
+      "role": "primary_original",
+      "file_name": "mechanics.pdf",
+      "archive_path": "source.pdf",
+      "included_in_archive": true,
+      "sha256": "a97534a44dcdeb559e3c2870977fdde75a71e095076bbf4a3d676358634ba1e2",
+      "size_bytes": 123456,
+      "page_count": 1
+    }
+  ]
+}

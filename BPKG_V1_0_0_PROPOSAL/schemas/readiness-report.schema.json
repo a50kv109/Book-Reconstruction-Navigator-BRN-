@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.bpkg.local/v1.0.0/readiness-report.schema.json",
+  "title": "reports/readiness-report.json (BPKG v1.0.0 PROPOSED)",
+  "description": "PROPOSED / FOR OWNER REVIEW. Readiness report with 7 independent metric groups and hard ban on single weighted readiness percentages (A6).",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": { "^x_[a-z0-9_]+$": {} },
+  "not": {
+    "anyOf": [
+      { "required": ["overall_percent"] },
+      { "required": ["overall_score"] },
+      { "required": ["readiness_percent"] },
+      { "required": ["total_score"] },
+      { "required": ["quality_percent"] }
+    ]
+  },
+  "required": [
+    "schema_version",
+    "book_id",
+    "source_pdf_sha256",
+    "generated_at",
+    "production_readiness",
+    "metrics",
+    "warnings",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.defs.schema.json#/$defs/v1SchemaVersion" },
+    "book_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+    "source_pdf_sha256": { "$ref": "common.defs.schema.json#/$defs/sha256" },
+    "generated_at": { "$ref": "common.defs.schema.json#/$defs/rfc3339" },
+    "production_readiness": { "$ref": "common.defs.schema.json#/$defs/productionReadiness" },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": [
+        "source_integrity",
+        "text_coverage",
+        "structural_extraction",
+        "anchor_geometry",
+        "encoding_quality",
+        "human_review",
+        "ocr_status"
+      ],
+      "properties": {
+        "source_integrity": { "type": "object", "additionalProperties": { "type": ["boolean", "integer", "number", "string", "null"] } },
+        "text_coverage": { "type": "object", "additionalProperties": { "type": ["integer", "number", "null"] } },
+        "structural_extraction": { "type": "object", "additionalProperties": { "type": ["integer", "number", "null"] } },
+        "anchor_geometry": { "type": "object", "additionalProperties": { "type": ["integer", "number", "null"] } },
+        "encoding_quality": { "type": "object", "additionalProperties": { "type": ["integer", "number", "null"] } },
+        "human_review": { "type": "object", "additionalProperties": { "type": ["integer", "number", "null"] } },
+        "ocr_status": { "type": "object", "additionalProperties": { "type": ["boolean", "integer", "number", "string", "null"] } }
+      }
+    },
+    "diagnostics": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "properties": {
+        "ocr_candidate_page_indices": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+        "encoding_warning_page_indices": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+        "encoding_warning_node_ids": { "type": "array", "items": { "$ref": "common.defs.schema.json#/$defs/nodeId" } },
+        "failed_anchor_node_ids": { "type": "array", "items": { "$ref": "common.defs.schema.json#/$defs/nodeId" } },
+        "toc_ambiguous_titles": { "type": "array", "items": { "type": "string" } },
+        "missing_page_gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["after_page_index", "expected_range"],
+            "properties": {
+              "after_page_index": { "type": "integer", "minimum": 0 },
+              "expected_range": { "type": "string" }
+            }
+          }
+        },
+        "missing_page_detection_supported": { "type": "boolean" }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "errors": { "type": "array", "items": { "type": "string" } }
+  }
+}

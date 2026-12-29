@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.bpkg.local/v1.0.0/book-source.schema.json",
+  "title": "content/book-source.json (BPKG v1.0.0 PROPOSED)",
+  "description": "PROPOSED / FOR OWNER REVIEW. Canonical untruncated text & structure representation preserving raw_text, normalized_text, anchors, summaries, and StatusEnvelope.",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": { "^x_[a-z0-9_]+$": {} },
+  "required": [
+    "schema_version",
+    "book_id",
+    "source_pdf_sha256",
+    "text_truncation_policy",
+    "quote_hash_policy",
+    "blocks"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.defs.schema.json#/$defs/v1SchemaVersion" },
+    "book_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+    "source_pdf_sha256": { "$ref": "common.defs.schema.json#/$defs/sha256" },
+    "text_truncation_policy": { "const": "never_truncate" },
+    "quote_hash_policy": { "const": "sha256_exact_utf8_64hex" },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "patternProperties": { "^x_[a-z0-9_]+$": {} },
+        "required": [
+          "node_id",
+          "kind",
+          "reading_order",
+          "page_index",
+          "raw_text",
+          "raw_text_hash",
+          "anchors",
+          "status"
+        ],
+        "properties": {
+          "node_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "part", "chapter", "section", "subsection", "heading",
+              "paragraph", "numbered_item", "list_item", "quote", "epigraph",
+              "footnote", "margin_note", "caption", "definition", "term",
+              "table", "formula", "figure", "scheme", "code",
+              "appendix", "bibliography_entry", "note", "other"
+            ]
+          },
+          "reading_order": { "type": "integer", "minimum": 0 },
+          "page_index": { "type": "integer", "minimum": 0 },
+          "printed_page_label": { "type": ["string", "null"] },
+          "parent_node_id": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/nodeId" }, { "type": "null" }] },
+          "section_title": { "type": ["string", "null"] },
+          "heading_level": { "type": ["integer", "null"], "minimum": 1, "maximum": 6 },
+          "role_tag": {
+            "type": ["string", "null"],
+            "enum": [
+              "body", "running_header", "running_footer", "page_number",
+              "footnote", "margin_note", "epigraph", "front_matter",
+              "back_matter", "object", null
+            ]
+          },
+          "language": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/bcp47" }, { "type": "null" }] },
+          "raw_text": { "type": "string" },
+          "raw_text_hash": { "$ref": "common.defs.schema.json#/$defs/sha256" },
+          "normalized_text": { "type": ["string", "null"] },
+          "normalized_text_sha256": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/sha256" }, { "type": "null" }] },
+          "text_diff_kind": { "type": ["string", "null"], "enum": ["identical", "whitespace_or_dehyphenation", "none", null] },
+          "dehyphenation_count": { "type": "integer", "minimum": 0, "default": 0 },
+          "source_block_ids": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "anchors": {
+            "type": "array",
+            "items": { "$ref": "common.defs.schema.json#/$defs/anchor" }
+          },
+          "status": { "$ref": "common.defs.schema.json#/$defs/statusEnvelope" },
+          "table_summary": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "patternProperties": { "^x_[a-z0-9_]+$": {} },
+            "required": ["headers", "row_count"],
+            "properties": {
+              "headers": { "type": "array", "items": { "type": "string" } },
+              "row_count": { "type": "integer", "minimum": 0 },
+              "header_detected": { "type": "boolean" },
+              "column_split_confidence": { "type": "string", "enum": ["delimited", "unparsed_lines"] }
+            }
+          },
+          "formula_summary": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "patternProperties": { "^x_[a-z0-9_]+$": {} },
+            "required": ["latex_hint", "is_verified"],
+            "properties": {
+              "latex_hint": { "type": ["string", "null"] },
+              "is_verified": { "type": "boolean" }
+            }
+          },
+          "figure_summary": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "patternProperties": { "^x_[a-z0-9_]+$": {} },
+            "required": ["asset_path", "caption", "width", "height"],
+            "properties": {
+              "asset_path": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/relativePath" }, { "type": "null" }] },
+              "caption": { "type": ["string", "null"] },
+              "caption_node_id": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/nodeId" }, { "type": "null" }] },
+              "is_cover": { "type": "boolean" },
+              "width": { "type": "integer", "minimum": 0 },
+              "height": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

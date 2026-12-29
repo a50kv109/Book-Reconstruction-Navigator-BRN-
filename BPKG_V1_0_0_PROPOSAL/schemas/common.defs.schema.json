@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.bpkg.local/v1.0.0/common.defs.schema.json",
+  "title": "BPKG v1.0.0 Common Definitions (PROPOSED)",
+  "description": "PROPOSED / FOR OWNER REVIEW. Shared Draft 2020-12 definitions for unified BPKG v1.0.0. Does not modify frozen BRN M0.2 schemas or ABB live schemas.",
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "v1SchemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$",
+      "description": "Compatible v1.x.y contract version. Any MAJOR change (e.g. 2.0.0) must be rejected by v1 consumers."
+    },
+    "rfc3339": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "nodeId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!\\/)(?!.*\\/\\/)(?!.*\\\\)(?!.*\\.\\.(?:\\/|$))(?!\\.\\/)(?!.*\\/$)[A-Za-z0-9._/-]+$"
+    },
+    "bcp47": {
+      "type": "string",
+      "pattern": "^(?:und|[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?)$"
+    },
+    "normalizedBbox": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "type": "number", "minimum": 0, "maximum": 1 }
+      ],
+      "minItems": 4,
+      "maxItems": 4,
+      "items": false,
+      "description": "Normalized [x0, y0, x1, y1] in display_normalized_top_left space. Validators must also check x1 > x0 and y1 > y0."
+    },
+    "pdfBox": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number" },
+        { "type": "number" },
+        { "type": "number" },
+        { "type": "number" }
+      ],
+      "minItems": 4,
+      "maxItems": 4,
+      "items": false
+    },
+    "productionReadiness": {
+      "type": "string",
+      "enum": ["ready", "working", "ocr_required", "incomplete"]
+    },
+    "coverageClass": {
+      "type": "string",
+      "enum": ["digital_text", "scanned_page", "corrupted_text_layer", "mixed_page", "blank", "unknown"]
+    },
+    "recommendedAction": {
+      "type": "string",
+      "enum": ["use_native", "run_ocr", "redo_ocr", "review", "skip"]
+    },
+    "processingState": {
+      "type": "string",
+      "enum": ["processed", "ocr_required", "partial", "failed", "not_processed"]
+    },
+    "humanVerificationStatus": {
+      "type": "string",
+      "enum": ["not_reviewed", "confirmed", "reconstructed", "uncertain", "confirmed_lost", "rejected"],
+      "description": "Strict A2/D-05 enum. Legacy value 'checked' is forbidden."
+    },
+    "autoCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["geometry", "encoding_warning", "classification_source", "notes"],
+      "properties": {
+        "geometry": { "type": "string", "enum": ["passed", "failed", "not_checked"] },
+        "encoding_warning": { "type": "boolean" },
+        "classification_source": { "type": "string", "enum": ["rule_based", "heuristic", "ocr", "none"] },
+        "notes": { "type": "array", "items": { "type": "string" } },
+        "checked_at": { "oneOf": [{ "$ref": "#/$defs/rfc3339" }, { "type": "null" }] }
+      }
+    },
+    "humanVerification": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["status", "reviewer", "reviewed_at", "basis_source_id", "note"],
+      "properties": {
+        "status": { "$ref": "#/$defs/humanVerificationStatus" },
+        "reviewer": { "type": ["string", "null"], "minLength": 1 },
+        "reviewed_at": { "oneOf": [{ "$ref": "#/$defs/rfc3339" }, { "type": "null" }] },
+        "basis_source_id": { "oneOf": [{ "$ref": "#/$defs/nodeId" }, { "type": "null" }] },
+        "note": { "type": ["string", "null"] }
+      }
+    },
+    "statusEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["processing_state", "auto_check", "human_verification"],
+      "properties": {
+        "processing_state": { "$ref": "#/$defs/processingState" },
+        "auto_check": { "$ref": "#/$defs/autoCheck" },
+        "human_verification": { "$ref": "#/$defs/humanVerification" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "human_verification": { "properties": { "status": { "const": "confirmed" } }, "required": ["status"] }
+            },
+            "required": ["human_verification"]
+          },
+          "then": {
+            "properties": {
+              "processing_state": { "const": "processed" },
+              "human_verification": {
+                "properties": {
+                  "reviewer": { "type": "string", "minLength": 1 },
+                  "reviewed_at": { "$ref": "#/$defs/rfc3339" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "human_verification": { "properties": { "status": { "const": "confirmed_lost" } }, "required": ["status"] }
+            },
+            "required": ["human_verification"]
+          },
+          "then": {
+            "properties": {
+              "human_verification": {
+                "properties": {
+                  "reviewer": { "type": "string", "minLength": 1 },
+                  "reviewed_at": { "$ref": "#/$defs/rfc3339" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "pageAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["kind", "page_index"],
+      "properties": {
+        "kind": { "const": "page_anchor" },
+        "page_index": { "type": "integer", "minimum": 0 },
+        "printed_page_label": { "type": ["string", "null"] },
+        "segment_index": { "type": "integer", "minimum": 0, "default": 0 }
+      }
+    },
+    "regionAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["kind", "page_index", "coordinate_space", "bbox"],
+      "properties": {
+        "kind": { "const": "region_anchor" },
+        "page_index": { "type": "integer", "minimum": 0 },
+        "printed_page_label": { "type": ["string", "null"] },
+        "coordinate_space": { "const": "display_normalized_top_left" },
+        "bbox": { "$ref": "#/$defs/normalizedBbox" },
+        "segment_index": { "type": "integer", "minimum": 0, "default": 0 }
+      }
+    },
+    "textAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["kind", "quote_hash"],
+      "properties": {
+        "kind": { "const": "text_anchor" },
+        "page_index": { "type": ["integer", "null"], "minimum": 0 },
+        "printed_page_label": { "type": ["string", "null"] },
+        "source_block_id": { "type": ["string", "null"], "minLength": 1 },
+        "char_start": { "type": ["integer", "null"], "minimum": 0 },
+        "char_end": { "type": ["integer", "null"], "minimum": 0 },
+        "quote_hash": { "$ref": "#/$defs/sha256" },
+        "quote_hash_algorithm": { "const": "sha256_exact_utf8" },
+        "segment_index": { "type": "integer", "minimum": 0, "default": 0 }
+      }
+    },
+    "anchor": {
+      "oneOf": [
+        { "$ref": "#/$defs/pageAnchor" },
+        { "$ref": "#/$defs/regionAnchor" },
+        { "$ref": "#/$defs/textAnchor" }
+      ]
+    },
+    "coverProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["origin", "has_original_pdf_cover", "source_pdf_page", "asset_path", "affects_book_completeness", "note"],
+      "properties": {
+        "origin": { "type": "string", "enum": ["ORIGINAL_COVER", "GENERATED_COVER", "NO_COVER"] },
+        "has_original_pdf_cover": { "type": "boolean" },
+        "source_pdf_page": { "type": ["integer", "null"], "minimum": 0 },
+        "asset_path": { "oneOf": [{ "$ref": "#/$defs/relativePath" }, { "type": "null" }] },
+        "bbox": { "oneOf": [{ "$ref": "#/$defs/normalizedBbox" }, { "type": "null" }] },
+        "width": { "type": ["integer", "null"], "minimum": 1 },
+        "height": { "type": ["integer", "null"], "minimum": 1 },
+        "aspect_ratio": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "affects_book_completeness": { "const": false },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0.0",
+  "book_id": "book_0123456789abcdef",
+  "source_pdf_sha256": "a97534a44dcdeb559e3c2870977fdde75a71e095076bbf4a3d676358634ba1e2",
+  "generated_at": "2026-12-29T10:00:00.000Z",
+  "production_readiness": "ready",
+  "metrics": {
+    "source_integrity": {
+      "source_pdf_included": true,
+      "source_sha256_verified": true,
+      "page_count": 1
+    },
+    "text_coverage": {
+      "pages_with_text_layer": 1,
+      "pages_without_text_layer": 0,
+      "digital_text_pages": 1,
+      "scanned_pages": 0,
+      "corrupted_text_layer_pages": 0,
+      "mixed_pages": 0,
+      "unknown_pages": 0
+    },
+    "structural_extraction": {
+      "total_nodes": 1,
+      "headings": 0,
+      "paragraphs": 1,
+      "tables": 0,
+      "formulas": 0,
+      "figures": 0,
+      "toc_entries": 0,
+      "toc_ambiguous_entries": 0
+    },
+    "anchor_geometry": {
+      "total_anchors": 3,
+      "passed": 3,
+      "failed": 0,
+      "not_checked": 0
+    },
+    "encoding_quality": {
+      "blocks_with_encoding_warning": 0,
+      "pages_with_encoding_warning": 0,
+      "dehyphenation_edits": 0
+    },
+    "human_review": {
+      "not_reviewed": 1,
+      "confirmed": 0,
+      "reconstructed": 0,
+      "uncertain": 0,
+      "confirmed_lost": 0,
+      "rejected": 0
+    },
+    "ocr_status": {
+      "ocr_engine_executed": false,
+      "ocr_candidate_pages": 0
+    }
+  },
+  "warnings": [],
+  "errors": []
+}

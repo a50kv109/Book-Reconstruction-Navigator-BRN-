@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0.0",
+  "book_id": "book_0123456789abcdef",
+  "source_pdf_sha256": "a97534a44dcdeb559e3c2870977fdde75a71e095076bbf4a3d676358634ba1e2",
+  "text_truncation_policy": "never_truncate",
+  "quote_hash_policy": "sha256_exact_utf8_64hex",
+  "blocks": []
+}

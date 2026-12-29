@@ -1,0 +1,12 @@
+{
+  "algorithm": "sha256",
+  "expected_source_pdf_sha256": "a97534a44dcdeb559e3c2870977fdde75a71e095076bbf4a3d676358634ba1e2",
+  "actual_source_pdf_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "files": {
+    "source.pdf": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "size_bytes": 123456
+    }
+  },
+  "note": "Simulated corrupted SHA-256 mismatch for automated verifier testing."
+}

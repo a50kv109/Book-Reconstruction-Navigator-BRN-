@@ -1,0 +1,228 @@
+{
+  "schema_version": "1.0.0",
+  "book_id": "book_0123456789abcdef",
+  "source_pdf_sha256": "a97534a44dcdeb559e3c2870977fdde75a71e095076bbf4a3d676358634ba1e2",
+  "text_truncation_policy": "never_truncate",
+  "quote_hash_policy": "sha256_exact_utf8_64hex",
+  "blocks": [
+    {
+      "node_id": "p0_b0",
+      "kind": "paragraph",
+      "reading_order": 0,
+      "page_index": 0,
+      "raw_text": "Второй закон Ньютона: F = m·a.",
+      "raw_text_hash": "2203110e20fc93ffd2c562b49bf96e160bc2f06c7549a8f460721ffc8622d98d",
+      "anchors": [
+        {
+          "kind": "page_anchor",
+          "page_index": 0,
+          "printed_page_label": "1",
+          "segment_index": 0
+        },
+        {
+          "kind": "region_anchor",
+          "page_index": 0,
+          "printed_page_label": "1",
+          "coordinate_space": "display_normalized_top_left",
+          "bbox": [
+            0.1,
+            0.2,
+            0.9,
+            0.3
+          ],
+          "segment_index": 0
+        },
+        {
+          "kind": "text_anchor",
+          "page_index": 0,
+          "printed_page_label": "1",
+          "source_block_id": "p0_b0",
+          "char_start": 0,
+          "char_end": 30,
+          "quote_hash": "2203110e20fc93ffd2c562b49bf96e160bc2f06c7549a8f460721ffc8622d98d",
+          "quote_hash_algorithm": "sha256_exact_utf8",
+          "segment_index": 0
+        }
+      ],
+      "status": {
+        "processing_state": "processed",
+        "auto_check": {
+          "geometry": "passed",
+          "encoding_warning": false,
+          "classification_source": "heuristic",
+          "notes": []
+        },
+        "human_verification": {
+          "status": "not_reviewed",
+          "reviewer": null,
+          "reviewed_at": null,
+          "basis_source_id": null,
+          "note": null
+        }
+      }
+    },
+    {
+      "node_id": "p0_f1",
+      "kind": "formula",
+      "reading_order": 1,
+      "page_index": 0,
+      "printed_page_label": "1",
+      "parent_node_id": null,
+      "section_title": "Раздел 1",
+      "heading_level": null,
+      "role_tag": "object",
+      "language": "ru",
+      "raw_text": "F = m a",
+      "raw_text_hash": "ca68a59c36c3f075c4a459a042ca7d8f639b88fa6d1d6664748f582f121a86cc",
+      "normalized_text": "F = m a",
+      "normalized_text_sha256": "ca68a59c36c3f075c4a459a042ca7d8f639b88fa6d1d6664748f582f121a86cc",
+      "text_diff_kind": "identical",
+      "dehyphenation_count": 0,
+      "source_block_ids": [
+        "p0_f1"
+      ],
+      "anchors": [
+        {
+          "kind": "page_anchor",
+          "page_index": 0,
+          "printed_page_label": "1",
+          "segment_index": 0
+        }
+      ],
+      "status": {
+        "processing_state": "processed",
+        "auto_check": {
+          "geometry": "passed",
+          "encoding_warning": false,
+          "classification_source": "heuristic",
+          "notes": []
+        },
+        "human_verification": {
+          "status": "not_reviewed",
+          "reviewer": null,
+          "reviewed_at": null,
+          "basis_source_id": null,
+          "note": null
+        }
+      },
+      "formula_summary": {
+        "latex_hint": "F = ma",
+        "is_verified": false
+      }
+    },
+    {
+      "node_id": "p0_t1",
+      "kind": "table",
+      "reading_order": 2,
+      "page_index": 0,
+      "printed_page_label": "1",
+      "parent_node_id": null,
+      "section_title": "Раздел 1",
+      "heading_level": null,
+      "role_tag": "object",
+      "language": "uk",
+      "raw_text": "v | t\n10 | 2",
+      "raw_text_hash": "90e5d55c3954cce1ccc5bba87f5f4f46e70add3470a88337cf60268f7265fc2e",
+      "normalized_text": null,
+      "normalized_text_sha256": null,
+      "text_diff_kind": "none",
+      "dehyphenation_count": 0,
+      "source_block_ids": [
+        "p0_t1"
+      ],
+      "anchors": [
+        {
+          "kind": "page_anchor",
+          "page_index": 0,
+          "printed_page_label": "1",
+          "segment_index": 0
+        }
+      ],
+      "status": {
+        "processing_state": "processed",
+        "auto_check": {
+          "geometry": "passed",
+          "encoding_warning": false,
+          "classification_source": "heuristic",
+          "notes": []
+        },
+        "human_verification": {
+          "status": "not_reviewed",
+          "reviewer": null,
+          "reviewed_at": null,
+          "basis_source_id": null,
+          "note": null
+        }
+      },
+      "table_summary": {
+        "headers": [
+          "v",
+          "t"
+        ],
+        "row_count": 1,
+        "header_detected": true,
+        "column_split_confidence": "delimited"
+      }
+    },
+    {
+      "node_id": "p0_img0",
+      "kind": "figure",
+      "reading_order": 3,
+      "page_index": 0,
+      "printed_page_label": "1",
+      "parent_node_id": null,
+      "section_title": null,
+      "heading_level": null,
+      "role_tag": "object",
+      "language": "und",
+      "raw_text": "",
+      "raw_text_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "normalized_text": null,
+      "normalized_text_sha256": null,
+      "text_diff_kind": "none",
+      "dehyphenation_count": 0,
+      "source_block_ids": [
+        "p0_img0"
+      ],
+      "anchors": [
+        {
+          "kind": "region_anchor",
+          "page_index": 0,
+          "printed_page_label": "1",
+          "coordinate_space": "display_normalized_top_left",
+          "bbox": [
+            0.1,
+            0.4,
+            0.9,
+            0.85
+          ],
+          "segment_index": 0
+        }
+      ],
+      "status": {
+        "processing_state": "processed",
+        "auto_check": {
+          "geometry": "passed",
+          "encoding_warning": false,
+          "classification_source": "heuristic",
+          "notes": []
+        },
+        "human_verification": {
+          "status": "not_reviewed",
+          "reviewer": null,
+          "reviewed_at": null,
+          "basis_source_id": null,
+          "note": null
+        }
+      },
+      "figure_summary": {
+        "asset_path": "assets/page_001_img_0.png",
+        "caption": null,
+        "caption_node_id": null,
+        "is_cover": true,
+        "width": 640,
+        "height": 480
+      }
+    }
+  ]
+}

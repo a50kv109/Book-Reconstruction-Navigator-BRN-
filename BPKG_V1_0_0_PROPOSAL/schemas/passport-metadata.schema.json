@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.bpkg.local/v1.0.0/passport-metadata.schema.json",
+  "title": "passport/metadata.json (BPKG v1.0.0 PROPOSED)",
+  "description": "PROPOSED / FOR OWNER REVIEW. Book passport preserving honest nulls, empty arrays (no minItems on publication_types), and cover provenance.",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": { "^x_[a-z0-9_]+$": {} },
+  "required": [
+    "schema_version",
+    "book_id",
+    "missing_fields_policy",
+    "bibliography",
+    "classification",
+    "source_pdf_sha256",
+    "reconstruction_disclaimer"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.defs.schema.json#/$defs/v1SchemaVersion" },
+    "book_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+    "missing_fields_policy": { "const": "preserve_null_never_fabricate" },
+    "bibliography": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["title", "authors", "language", "languages"],
+      "properties": {
+        "title": { "type": ["string", "null"] },
+        "subtitle": { "type": ["string", "null"] },
+        "authors": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "publisher": { "type": ["string", "null"] },
+        "year": { "type": ["integer", "null"], "minimum": 1, "maximum": 9999 },
+        "edition": { "type": ["string", "null"] },
+        "isbn": { "type": ["string", "null"] },
+        "language": { "$ref": "common.defs.schema.json#/$defs/bcp47" },
+        "languages": { "type": "array", "items": { "$ref": "common.defs.schema.json#/$defs/bcp47" } }
+      }
+    },
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["publication_types", "subject_domains", "topics", "bibliographic_classifications"],
+      "properties": {
+        "publication_types": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "subject_domains": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "topics": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "bibliographic_classifications": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "patternProperties": { "^x_[a-z0-9_]+$": {} },
+            "required": ["system", "raw_value", "source"],
+            "properties": {
+              "system": { "type": "string", "enum": ["BBK", "UDK", "DDC", "LCC", "GRNTI", "OECD", "OTHER"] },
+              "raw_value": { "type": "string", "minLength": 1 },
+              "source": { "type": "string", "enum": ["pdf_metadata", "source_pdf_page", "user_input", "external_catalog", "rule_based"] }
+            }
+          }
+        }
+      }
+    },
+    "cover": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/coverProvenance" }, { "type": "null" }] },
+    "source_pdf_sha256": { "$ref": "common.defs.schema.json#/$defs/sha256" },
+    "reconstruction_disclaimer": { "type": "string", "minLength": 1 }
+  }
+}

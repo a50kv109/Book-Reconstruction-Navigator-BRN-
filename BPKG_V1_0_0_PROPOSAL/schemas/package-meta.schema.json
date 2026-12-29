@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.bpkg.local/v1.0.0/package-meta.schema.json",
+  "title": "package-meta.json (BPKG v1.0.0 PROPOSED)",
+  "description": "PROPOSED / FOR OWNER REVIEW. Unified container metadata for BPKG v1.0.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": { "^x_[a-z0-9_]+$": {} },
+  "required": [
+    "schema_version",
+    "book_id",
+    "package_kind",
+    "package_variant",
+    "completeness_tier",
+    "production_readiness",
+    "package_revision",
+    "created_at",
+    "source_pdf_included",
+    "source_pdf_sha256",
+    "search_db_included",
+    "relations_format",
+    "quote_hash_policy",
+    "capabilities",
+    "producer"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.defs.schema.json#/$defs/v1SchemaVersion" },
+    "book_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+    "package_kind": { "const": "production" },
+    "package_variant": { "type": "string", "enum": ["production_lite", "production_full"] },
+    "completeness_tier": { "type": "string", "enum": ["minimal", "full", "extended"] },
+    "production_readiness": { "$ref": "common.defs.schema.json#/$defs/productionReadiness" },
+    "package_revision": { "type": "integer", "minimum": 1 },
+    "created_at": { "$ref": "common.defs.schema.json#/$defs/rfc3339" },
+    "source_pdf_included": { "const": true },
+    "source_pdf_sha256": { "$ref": "common.defs.schema.json#/$defs/sha256" },
+    "search_db_included": { "type": "boolean" },
+    "relations_format": { "const": "m02_array" },
+    "quote_hash_policy": { "const": "sha256_exact_utf8_64hex" },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "allOf": [
+        { "contains": { "const": "source_pdf" } },
+        { "contains": { "const": "full_text" } },
+        { "contains": { "const": "page_map" } }
+      ],
+      "items": {
+        "type": "string",
+        "enum": [
+          "source_pdf",
+          "full_text",
+          "toc",
+          "page_map",
+          "passport",
+          "provenance",
+          "readiness_report",
+          "search_db",
+          "figures",
+          "cover",
+          "tables_structured",
+          "formulas_structured",
+          "formulas_latex",
+          "assets_catalog",
+          "id_aliases",
+          "relations_graph"
+        ]
+      }
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "extraction_version": { "type": ["string", "null"] },
+        "build_ref": { "type": ["string", "null"] }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "properties": {
+        "source_pdf": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "book_source": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "page_map": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "passport_metadata": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "sources": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "readiness_report": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
+        "search_db": { "$ref": "common.defs.schema.json#/$defs/relativePath" }
+      }
+    }
+  }
+}

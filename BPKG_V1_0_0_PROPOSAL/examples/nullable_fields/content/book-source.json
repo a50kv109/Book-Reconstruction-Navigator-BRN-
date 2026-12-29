@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0.0",
+  "book_id": "book_0123456789abcdef",
+  "source_pdf_sha256": "a97534a44dcdeb559e3c2870977fdde75a71e095076bbf4a3d676358634ba1e2",
+  "text_truncation_policy": "never_truncate",
+  "quote_hash_policy": "sha256_exact_utf8_64hex",
+  "blocks": [
+    {
+      "node_id": "p0_b0",
+      "kind": "paragraph",
+      "reading_order": 0,
+      "page_index": 0,
+      "raw_text": "Второй закон Ньютона: F = m·a.",
+      "raw_text_hash": "2203110e20fc93ffd2c562b49bf96e160bc2f06c7549a8f460721ffc8622d98d",
+      "anchors": [
+        {
+          "kind": "page_anchor",
+          "page_index": 0,
+          "printed_page_label": "1",
+          "segment_index": 0
+        },
+        {
+          "kind": "region_anchor",
+          "page_index": 0,
+          "printed_page_label": "1",
+          "coordinate_space": "display_normalized_top_left",
+          "bbox": [
+            0.1,
+            0.2,
+            0.9,
+            0.3
+          ],
+          "segment_index": 0
+        },
+        {
+          "kind": "text_anchor",
+          "page_index": 0,
+          "printed_page_label": "1",
+          "source_block_id": "p0_b0",
+          "char_start": 0,
+          "char_end": 30,
+          "quote_hash": "2203110e20fc93ffd2c562b49bf96e160bc2f06c7549a8f460721ffc8622d98d",
+          "quote_hash_algorithm": "sha256_exact_utf8",
+          "segment_index": 0
+        }
+      ],
+      "status": {
+        "processing_state": "processed",
+        "auto_check": {
+          "geometry": "passed",
+          "encoding_warning": false,
+          "classification_source": "heuristic",
+          "notes": []
+        },
+        "human_verification": {
+          "status": "not_reviewed",
+          "reviewer": null,
+          "reviewed_at": null,
+          "basis_source_id": null,
+          "note": null
+        }
+      },
+      "role_tag": null,
+      "printed_page_label": null,
+      "normalized_text": null,
+      "section_title": null
+    }
+  ]
+}

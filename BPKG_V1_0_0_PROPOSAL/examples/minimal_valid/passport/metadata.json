@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "book_id": "book_0123456789abcdef",
+  "missing_fields_policy": "preserve_null_never_fabricate",
+  "bibliography": {
+    "title": "Введение в механику",
+    "authors": [
+      "И. Иванов"
+    ],
+    "language": "ru",
+    "languages": [
+      "ru"
+    ]
+  },
+  "classification": {
+    "publication_types": [],
+    "subject_domains": [],
+    "topics": [],
+    "bibliographic_classifications": []
+  },
+  "source_pdf_sha256": "a97534a44dcdeb559e3c2870977fdde75a71e095076bbf4a3d676358634ba1e2",
+  "reconstruction_disclaimer": "Автоматически сформированное представление; источником истины остаётся source.pdf."
+}
