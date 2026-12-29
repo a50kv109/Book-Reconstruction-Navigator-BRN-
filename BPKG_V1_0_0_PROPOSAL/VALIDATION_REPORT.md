@@ -1,6 +1,6 @@
 # Отчёт о проверке проекта контракта `BPKG v1.0.0` (`Ajv2020`)
 
-> **Статус:** `PROPOSED / FOR OWNER REVIEW`  
+> **Статус:** `HISTORICAL BASELINE + CORRECTION ROUND 1 (см. BPKG_V1_0_0_PROPOSAL/CORRECTION_ROUND_1/)`  
 > **Проверенная версия ABB `main`:** `13839cdfd9c60d4c372745b6bd8218627666fa62` (`2026-12-29T11:11:40+02:00`, `v0.3.5-arch`; `schemas/production-bpkg-v1.0.0-draft/` байт-в-байт совпадает с `ABB_SANDBOX/abb-upstream/schemas/production-bpkg-v1.0.0-draft/`).  
 > **Рабочий код BRN, ABB и замороженные схемы M0.2 не изменялись.**
 
@@ -20,11 +20,11 @@
 | :--- | :--- | :--- |
 | `major_version_2.package-meta.json` | `MAJOR` версия `2.0.0` | **REJECTED** (`pattern ^1\.`) |
 | `unknown_non_x_field.package-meta.json` | Неизвестное поле без `x_` | **REJECTED** (`additionalProperties`) |
-| `missing_required.book-source.json` | Отсутствует обязательный `source_pdf_sha256` | **REJECTED** (`required`) |
+| `missing_required.book-source.json` | Отсутствуют 3 обязательных поля (`source_pdf_sha256`, `text_truncation_policy`, `quote_hash_policy`) | **REJECTED** (`required` × 3) |
 | `forbidden_checked_status.book-source.json` | Запрещённый `human_verification.status = "checked"` | **REJECTED** (`enum`) |
 | `confirmed_without_attribution.book-source.json` | `"confirmed"` без `reviewer`/`reviewed_at` | **REJECTED** (`if/then`, `type`) |
-| `forbidden_overall_percent.readiness-report.json` | Запрещённое сводное поле `overall_percent` (`A6`) | **REJECTED** (`not`) |
-| `missing_source_pdf.sources.json` | `primary_original` без встроенного `source.pdf` | **REJECTED** (`const: "source.pdf"`) |
+| `forbidden_overall_percent.readiness-report.json` | Запрещённое сводное поле `overall_percent` (`A6`) | **REJECTED** (`propertyNames`, `additionalProperties`) |
+| `missing_source_pdf.sources.json` | `primary_original` без встроенного `source.pdf` | **REJECTED** (`const`, `contains`) |
 | `bad_checksum.package-integrity.json` | Подмена контрольной суммы `source.pdf` | Фикстура для контейнерного верификатора SHA-256 |
 
 ## 2. Проверка реальных пакетов BRN

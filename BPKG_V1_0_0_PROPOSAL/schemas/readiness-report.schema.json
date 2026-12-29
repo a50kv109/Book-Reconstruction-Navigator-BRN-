@@ -1,20 +1,49 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.bpkg.local/v1.0.0/readiness-report.schema.json",
-  "title": "reports/readiness-report.json (BPKG v1.0.0 PROPOSED)",
-  "description": "PROPOSED / FOR OWNER REVIEW. Readiness report with 7 independent metric groups and hard ban on single weighted readiness percentages (A6).",
+  "title": "reports/readiness-report.json (BPKG v1.0.0 PROPOSED - Correction Round 1)",
+  "description": "PROPOSED / FOR OWNER REVIEW (Correction Round 1). Readiness report with 7 typed independent metric groups, recursive A6 ban on single readiness percentages across root/metrics/x_*, and strict cross-field invariants.",
   "type": "object",
   "additionalProperties": false,
-  "patternProperties": { "^x_[a-z0-9_]+$": {} },
-  "not": {
-    "anyOf": [
-      { "required": ["overall_percent"] },
-      { "required": ["overall_score"] },
-      { "required": ["readiness_percent"] },
-      { "required": ["total_score"] },
-      { "required": ["quality_percent"] }
-    ]
-  },
+  "propertyNames": { "$ref": "common.defs.schema.json#/$defs/noForbiddenAggregateScoreKey" },
+  "patternProperties": { "^x_[a-z0-9_]+$": { "$ref": "common.defs.schema.json#/$defs/a6SafeValue" } },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "production_readiness": { "const": "ready" } },
+        "required": ["production_readiness"]
+      },
+      "then": {
+        "properties": {
+          "errors": { "type": "array", "maxItems": 0 },
+          "metrics": {
+            "type": "object",
+            "properties": {
+              "source_integrity": {
+                "type": "object",
+                "properties": {
+                  "source_pdf_included": { "const": true },
+                  "source_sha256_verified": { "const": true }
+                }
+              },
+              "structural_extraction": {
+                "type": "object",
+                "properties": {
+                  "total_nodes": { "type": "integer", "minimum": 1 }
+                }
+              },
+              "ocr_status": {
+                "type": "object",
+                "properties": {
+                  "ocr_candidate_pages": { "const": 0 }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "required": [
     "schema_version",
     "book_id",
@@ -34,7 +63,8 @@
     "metrics": {
       "type": "object",
       "additionalProperties": false,
-      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "propertyNames": { "$ref": "common.defs.schema.json#/$defs/noForbiddenAggregateScoreKey" },
+      "patternProperties": { "^x_[a-z0-9_]+$": { "$ref": "common.defs.schema.json#/$defs/a6SafeValue" } },
       "required": [
         "source_integrity",
         "text_coverage",
@@ -45,19 +75,126 @@
         "ocr_status"
       ],
       "properties": {
-        "source_integrity": { "type": "object", "additionalProperties": { "type": ["boolean", "integer", "number", "string", "null"] } },
-        "text_coverage": { "type": "object", "additionalProperties": { "type": ["integer", "number", "null"] } },
-        "structural_extraction": { "type": "object", "additionalProperties": { "type": ["integer", "number", "null"] } },
-        "anchor_geometry": { "type": "object", "additionalProperties": { "type": ["integer", "number", "null"] } },
-        "encoding_quality": { "type": "object", "additionalProperties": { "type": ["integer", "number", "null"] } },
-        "human_review": { "type": "object", "additionalProperties": { "type": ["integer", "number", "null"] } },
-        "ocr_status": { "type": "object", "additionalProperties": { "type": ["boolean", "integer", "number", "string", "null"] } }
+        "source_integrity": {
+          "type": "object",
+          "additionalProperties": false,
+          "propertyNames": { "$ref": "common.defs.schema.json#/$defs/noForbiddenAggregateScoreKey" },
+          "patternProperties": { "^x_[a-z0-9_]+$": { "$ref": "common.defs.schema.json#/$defs/a6SafeValue" } },
+          "required": ["source_pdf_included", "source_sha256_verified", "page_count"],
+          "properties": {
+            "source_pdf_included": { "type": "boolean" },
+            "source_sha256_verified": { "type": "boolean" },
+            "page_count": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "text_coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "propertyNames": { "$ref": "common.defs.schema.json#/$defs/noForbiddenAggregateScoreKey" },
+          "patternProperties": { "^x_[a-z0-9_]+$": { "$ref": "common.defs.schema.json#/$defs/a6SafeValue" } },
+          "required": [
+            "pages_with_text_layer",
+            "pages_without_text_layer",
+            "digital_text_pages",
+            "scanned_pages",
+            "corrupted_text_layer_pages",
+            "mixed_pages",
+            "unknown_pages"
+          ],
+          "properties": {
+            "pages_with_text_layer": { "type": "integer", "minimum": 0 },
+            "pages_without_text_layer": { "type": "integer", "minimum": 0 },
+            "digital_text_pages": { "type": "integer", "minimum": 0 },
+            "scanned_pages": { "type": "integer", "minimum": 0 },
+            "corrupted_text_layer_pages": { "type": "integer", "minimum": 0 },
+            "mixed_pages": { "type": "integer", "minimum": 0 },
+            "unknown_pages": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "structural_extraction": {
+          "type": "object",
+          "additionalProperties": false,
+          "propertyNames": { "$ref": "common.defs.schema.json#/$defs/noForbiddenAggregateScoreKey" },
+          "patternProperties": { "^x_[a-z0-9_]+$": { "$ref": "common.defs.schema.json#/$defs/a6SafeValue" } },
+          "required": [
+            "total_nodes",
+            "headings",
+            "paragraphs",
+            "tables",
+            "formulas",
+            "figures",
+            "toc_entries",
+            "toc_ambiguous_entries"
+          ],
+          "properties": {
+            "total_nodes": { "type": "integer", "minimum": 0 },
+            "headings": { "type": "integer", "minimum": 0 },
+            "paragraphs": { "type": "integer", "minimum": 0 },
+            "tables": { "type": "integer", "minimum": 0 },
+            "formulas": { "type": "integer", "minimum": 0 },
+            "figures": { "type": "integer", "minimum": 0 },
+            "toc_entries": { "type": "integer", "minimum": 0 },
+            "toc_ambiguous_entries": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "anchor_geometry": {
+          "type": "object",
+          "additionalProperties": false,
+          "propertyNames": { "$ref": "common.defs.schema.json#/$defs/noForbiddenAggregateScoreKey" },
+          "patternProperties": { "^x_[a-z0-9_]+$": { "$ref": "common.defs.schema.json#/$defs/a6SafeValue" } },
+          "required": ["total_anchors", "passed", "failed", "not_checked"],
+          "properties": {
+            "total_anchors": { "type": "integer", "minimum": 0 },
+            "passed": { "type": "integer", "minimum": 0 },
+            "failed": { "type": "integer", "minimum": 0 },
+            "not_checked": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "encoding_quality": {
+          "type": "object",
+          "additionalProperties": false,
+          "propertyNames": { "$ref": "common.defs.schema.json#/$defs/noForbiddenAggregateScoreKey" },
+          "patternProperties": { "^x_[a-z0-9_]+$": { "$ref": "common.defs.schema.json#/$defs/a6SafeValue" } },
+          "required": ["blocks_with_encoding_warning", "pages_with_encoding_warning", "dehyphenation_edits"],
+          "properties": {
+            "blocks_with_encoding_warning": { "type": "integer", "minimum": 0 },
+            "pages_with_encoding_warning": { "type": "integer", "minimum": 0 },
+            "dehyphenation_edits": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "human_review": {
+          "type": "object",
+          "additionalProperties": false,
+          "propertyNames": { "$ref": "common.defs.schema.json#/$defs/noForbiddenAggregateScoreKey" },
+          "patternProperties": { "^x_[a-z0-9_]+$": { "$ref": "common.defs.schema.json#/$defs/a6SafeValue" } },
+          "required": ["not_reviewed", "confirmed", "reconstructed", "uncertain", "confirmed_lost", "rejected"],
+          "properties": {
+            "not_reviewed": { "type": "integer", "minimum": 0 },
+            "confirmed": { "type": "integer", "minimum": 0 },
+            "reconstructed": { "type": "integer", "minimum": 0 },
+            "uncertain": { "type": "integer", "minimum": 0 },
+            "confirmed_lost": { "type": "integer", "minimum": 0 },
+            "rejected": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "ocr_status": {
+          "type": "object",
+          "additionalProperties": false,
+          "propertyNames": { "$ref": "common.defs.schema.json#/$defs/noForbiddenAggregateScoreKey" },
+          "patternProperties": { "^x_[a-z0-9_]+$": { "$ref": "common.defs.schema.json#/$defs/a6SafeValue" } },
+          "required": ["ocr_engine_executed", "ocr_candidate_pages"],
+          "properties": {
+            "ocr_engine_executed": { "type": "boolean" },
+            "ocr_candidate_pages": { "type": "integer", "minimum": 0 }
+          }
+        }
       }
     },
     "diagnostics": {
       "type": ["object", "null"],
       "additionalProperties": false,
-      "patternProperties": { "^x_[a-z0-9_]+$": {} },
+      "propertyNames": { "$ref": "common.defs.schema.json#/$defs/noForbiddenAggregateScoreKey" },
+      "patternProperties": { "^x_[a-z0-9_]+$": { "$ref": "common.defs.schema.json#/$defs/a6SafeValue" } },
       "properties": {
         "ocr_candidate_page_indices": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
         "encoding_warning_page_indices": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
@@ -69,6 +206,8 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
+            "propertyNames": { "$ref": "common.defs.schema.json#/$defs/noForbiddenAggregateScoreKey" },
+            "patternProperties": { "^x_[a-z0-9_]+$": { "$ref": "common.defs.schema.json#/$defs/a6SafeValue" } },
             "required": ["after_page_index", "expected_range"],
             "properties": {
               "after_page_index": { "type": "integer", "minimum": 0 },

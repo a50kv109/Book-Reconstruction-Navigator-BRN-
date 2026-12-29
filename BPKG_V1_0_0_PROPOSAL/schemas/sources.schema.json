@@ -17,21 +17,43 @@
       "contains": {
         "type": "object",
         "properties": {
+          "source_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
           "role": { "const": "primary_original" },
+          "file_name": { "$ref": "common.defs.schema.json#/$defs/nonEmptyTrimmedString" },
           "archive_path": { "const": "source.pdf" },
-          "included_in_archive": { "const": true }
+          "included_in_archive": { "const": true },
+          "sha256": { "$ref": "common.defs.schema.json#/$defs/sha256" },
+          "size_bytes": { "type": "integer", "minimum": 0 },
+          "page_count": { "type": "integer", "minimum": 1 }
         },
-        "required": ["role", "archive_path", "included_in_archive"]
+        "required": ["source_id", "role", "file_name", "archive_path", "included_in_archive", "sha256", "size_bytes", "page_count"]
       },
       "items": {
         "type": "object",
         "additionalProperties": false,
         "patternProperties": { "^x_[a-z0-9_]+$": {} },
         "required": ["source_id", "role", "file_name", "archive_path", "included_in_archive", "sha256", "size_bytes", "page_count"],
+        "allOf": [
+          {
+            "if": {
+              "properties": { "role": { "const": "primary_original" } },
+              "required": ["role"]
+            },
+            "then": {
+              "properties": {
+                "archive_path": { "const": "source.pdf" },
+                "included_in_archive": { "const": true },
+                "sha256": { "$ref": "common.defs.schema.json#/$defs/sha256" },
+                "size_bytes": { "type": "integer", "minimum": 0 },
+                "page_count": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        ],
         "properties": {
           "source_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
           "role": { "type": "string", "enum": ["primary_original", "supplementary_original", "errata", "external_catalog", "manual_notes"] },
-          "file_name": { "type": "string", "minLength": 1 },
+          "file_name": { "$ref": "common.defs.schema.json#/$defs/nonEmptyTrimmedString" },
           "archive_path": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/relativePath" }, { "type": "null" }] },
           "included_in_archive": { "type": "boolean" },
           "sha256": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/sha256" }, { "type": "null" }] },

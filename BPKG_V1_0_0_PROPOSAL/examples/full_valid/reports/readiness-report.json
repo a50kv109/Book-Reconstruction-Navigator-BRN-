@@ -20,18 +20,18 @@
       "unknown_pages": 0
     },
     "structural_extraction": {
-      "total_nodes": 1,
+      "total_nodes": 4,
       "headings": 0,
       "paragraphs": 1,
-      "tables": 0,
-      "formulas": 0,
-      "figures": 0,
-      "toc_entries": 0,
+      "tables": 1,
+      "formulas": 1,
+      "figures": 1,
+      "toc_entries": 1,
       "toc_ambiguous_entries": 0
     },
     "anchor_geometry": {
-      "total_anchors": 3,
-      "passed": 3,
+      "total_anchors": 6,
+      "passed": 6,
       "failed": 0,
       "not_checked": 0
     },
@@ -41,7 +41,7 @@
       "dehyphenation_edits": 0
     },
     "human_review": {
-      "not_reviewed": 1,
+      "not_reviewed": 4,
       "confirmed": 0,
       "reconstructed": 0,
       "uncertain": 0,

@@ -1,8 +1,10 @@
 # Проект единого контракта `BPKG v1.0.0` (6 производственных файлов)
 
-> **Статус:** `PROPOSED / FOR OWNER REVIEW`  
+> **Статус:** `PROPOSED / CORRECTION ROUND 1 (FOR FINAL OWNER APPROVAL)`  
 > **База проверки:** BRN (Stage 3, `66/66` тестов) ↔ ABB `main` **`13839cdfd9c60d4c372745b6bd8218627666fa62`** (`v0.3.5-arch`, `2026-12-29T11:11:40+02:00`; схемы в `schemas/production-bpkg-v1.0.0-draft/` идентичны предыдущей ревизии Draft rev. 2).  
-> **Ограничение:** рабочий код BRN, ABB и замороженные схемы M0.2 **не изменялись**.
+> **Ограничение:** рабочий код BRN, ABB и замороженные схемы M0.2 **не изменялись**. Исправления выполнены исключительно внутри `BPKG_V1_0_0_PROPOSAL/` (см. `CORRECTION_ROUND_1/`).  
+> **Принятые рабочие решения владельца:** (1) единое имя версии внутренних JSON-схем — `schema_version` (логически отделено от версии контейнера/M0.2); (2) непрозрачный `node_id` для `v1.0.0` (подробно: `CORRECTION_ROUND_1/NODE_ID_POLICY.md`); (3) двухконтурная политика неизвестных полей с сохранением `x_*` при повторной записи в ABB.  
+> **Примечание о наименовании:** фактическое имя поля печатной страницы в схемах и в BRN — **`printed_page_label`** (не сокращённое `print_page_label`).
 
 ## 1. Назначение и границы
 
@@ -56,13 +58,14 @@
 
 ### 3.5. `provenance/sources.json` (`schemas/sources.schema.json`)
 - **Обязательные:** `schema_version`, `book_id`, `primary_source_id`, `sources[]` (`minItems: 1`).
-- **Обязательный элемент (`contains`):** `role: "primary_original"`, `archive_path: "source.pdf"`, `included_in_archive: true`, плюс `source_id`, `file_name`, `sha256`, `size_bytes`, `page_count`.
+- **Обязательный элемент (`contains` + `allOf` для каждого `primary_original`):** `role: "primary_original"`, `archive_path: "source.pdf"`, `included_in_archive: true`, плюс **не-`null`** `sha256` (64-hex), `size_bytes` (`>= 0`), `page_count` (`>= 1`), `source_id`, `file_name` (не только пробелы).
 - **Опциональные / Nullable:** `description`, дополнительные записи `supplementary_original | errata | external_catalog | manual_notes`.
 
 ### 3.6. `reports/readiness-report.json` (`schemas/readiness-report.schema.json`)
-- **Обязательные:** `schema_version`, `book_id`, `source_pdf_sha256`, `generated_at`, `production_readiness`, `metrics` (ровно **7 независимых групп**: `source_integrity`, `text_coverage`, `structural_extraction`, `anchor_geometry`, `encoding_quality`, `human_review`, `ocr_status`), `warnings[]`, `errors[]`.
-- **Жёсткий запрет (`not.anyOf`):** запрещены единые сводные поля `overall_percent`, `overall_score`, `readiness_percent`, `total_score`, `quality_percent` (`A6`).
-- **Опциональные:** `diagnostics` (`ocr_candidate_page_indices`, `encoding_warning_page_indices`, `encoding_warning_node_ids`, `failed_anchor_node_ids`, `toc_ambiguous_titles`, `missing_page_gaps`, `missing_page_detection_supported`).
+- **Обязательные:** `schema_version`, `book_id`, `source_pdf_sha256`, `generated_at`, `production_readiness`, `metrics` (ровно **7 типизированных независимых групп**: `source_integrity`, `text_coverage`, `structural_extraction`, `anchor_geometry`, `encoding_quality`, `human_review`, `ocr_status`), `warnings[]`, `errors[]`.
+- **Жёсткий рекурсивный запрет `A6` (`propertyNames` + `a6SafeValue`):** запрещены ключи `overall_percent`, `overall_score`, `readiness_percent`, `total_score`, `quality_percent` **везде** — на корне, внутри `metrics`, каждой из 7 групп, `diagnostics`, `missing_page_gaps[]` и **рекурсивно внутри любых `x_*`-объектов/массивов**.
+- **Межполевые инварианты (`allOf`):** при `production_readiness === "ready"` обязательно `errors: []`, `source_pdf_included: true`, `source_sha256_verified: true`, `total_nodes >= 1` и `ocr_candidate_pages === 0`.
+- **Опциональные:** `diagnostics` (`ocr_candidate_page_indices`, `encoding_warning_page_indices`, `encoding_warning_node_ids`, `failed_anchor_node_ids`, `toc_ambiguous_titles`, `missing_page_gaps` с поддержкой `x_*`, `missing_page_detection_supported`).
 
 ## 4. Правила ссылочной целостности (поверх JSON Schema)
 1. `book_id` и `source_pdf_sha256` совпадают во всех файлах архива и `search.db:metadata`.

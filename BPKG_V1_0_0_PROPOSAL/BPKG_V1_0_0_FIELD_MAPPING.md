@@ -58,7 +58,13 @@
 | `anchors[].segment_index`, `printed_page_label`, `source_block_id`, `quote_hash_algorithm` | Явно включены в `v1.0.0` | *(в Draft отсутствовали / запрещались `additionalProperties: false`)* | Расширить ABB schema | Нет | Опц. | **Критический** |
 | **`status` (`StatusEnvelope`)** | `processing_state` (`snake_case`) + `auto_check` (`geometry`, `encoding_warning`, `classification_source`, `notes`, опц. `checked_at`) + `human_verification` (`status`, `reviewer`, `reviewed_at`, `basis_source_id`, `note`) | Draft использовал `UPPERCASE` + `reliability_status` (вычисляется из `processing_state` + `human_verification.status`!) | `DERIVE` `reliability_status` в адаптере ABB | Нет (строже и проще) | Обяз. | **Критический** |
 
-*Примечание по вычислению `reliability_status` в ABB:* `human.status === 'confirmed'` → `CHECKED`; `human.status === 'confirmed_lost'` → `LOST`; `human.status === 'reconstructed'` → `RECONSTRUCTED`; `human.status === 'uncertain' || processing_state === 'ocr_required' || 'partial'` → `UNCERTAIN`; иначе `RECOGNIZED`.
+*Примечание по вычислению `reliability_status` в ABB:* проверяется сверху вниз:
+1. `human.status === 'confirmed'` → `CHECKED`;
+2. `human.status === 'confirmed_lost'` → `LOST`;
+3. `human.status === 'reconstructed'` → `RECONSTRUCTED`;
+4. `human.status === 'rejected'` → `REJECTED` (или `UNCERTAIN` с флагом `exclude_from_default_reading: true`, если в UI ABB ещё нет отдельного бейджа `REJECTED`);
+5. `human.status === 'uncertain' || processing_state === 'ocr_required' || processing_state === 'partial' || processing_state === 'failed' || processing_state === 'not_processed'` → `UNCERTAIN`;
+6. иначе (`processing_state === 'processed'` и `human.status === 'not_reviewed'`) → `RECOGNIZED`.
 
 ## 3. `navigation/page-map.json`
 

@@ -55,7 +55,12 @@
             "properties": {
               "system": { "type": "string", "enum": ["BBK", "UDK", "DDC", "LCC", "GRNTI", "OECD", "OTHER"] },
               "raw_value": { "type": "string", "minLength": 1 },
-              "source": { "type": "string", "enum": ["pdf_metadata", "source_pdf_page", "user_input", "external_catalog", "rule_based"] }
+              "source": {
+                "anyOf": [
+                  { "type": "string", "enum": ["pdf_metadata", "source_pdf_page", "user_input", "external_catalog", "rule_based"] },
+                  { "type": "string", "pattern": "^x_[a-z0-9_]+$" }
+                ]
+              }
             }
           }
         }

@@ -1,11 +1,63 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.bpkg.local/v1.0.0/package-meta.schema.json",
-  "title": "package-meta.json (BPKG v1.0.0 PROPOSED)",
-  "description": "PROPOSED / FOR OWNER REVIEW. Unified container metadata for BPKG v1.0.0.",
+  "title": "package-meta.json (BPKG v1.0.0 PROPOSED - Correction Round 1)",
+  "description": "PROPOSED / FOR OWNER REVIEW (Correction Round 1). Unified container metadata for BPKG v1.0.0.",
   "type": "object",
   "additionalProperties": false,
   "patternProperties": { "^x_[a-z0-9_]+$": {} },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "search_db_included": { "const": false } },
+        "required": ["search_db_included"]
+      },
+      "then": {
+        "properties": {
+          "capabilities": {
+            "type": "array",
+            "not": { "type": "array", "contains": { "const": "search_db" } }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "search_db_included": { "const": true } },
+        "required": ["search_db_included"]
+      },
+      "then": {
+        "properties": {
+          "capabilities": {
+            "type": "array",
+            "contains": { "const": "search_db" }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "package_variant": { "const": "production_lite" } },
+        "required": ["package_variant"]
+      },
+      "then": {
+        "properties": {
+          "completeness_tier": { "const": "minimal" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "package_variant": { "const": "production_full" } },
+        "required": ["package_variant"]
+      },
+      "then": {
+        "properties": {
+          "completeness_tier": { "enum": ["full", "extended"] }
+        }
+      }
+    }
+  ],
   "required": [
     "schema_version",
     "book_id",
@@ -46,24 +98,32 @@
         { "contains": { "const": "page_map" } }
       ],
       "items": {
-        "type": "string",
-        "enum": [
-          "source_pdf",
-          "full_text",
-          "toc",
-          "page_map",
-          "passport",
-          "provenance",
-          "readiness_report",
-          "search_db",
-          "figures",
-          "cover",
-          "tables_structured",
-          "formulas_structured",
-          "formulas_latex",
-          "assets_catalog",
-          "id_aliases",
-          "relations_graph"
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "source_pdf",
+              "full_text",
+              "toc",
+              "page_map",
+              "passport",
+              "provenance",
+              "readiness_report",
+              "search_db",
+              "figures",
+              "cover",
+              "tables_structured",
+              "formulas_structured",
+              "formulas_latex",
+              "assets_catalog",
+              "id_aliases",
+              "relations_graph"
+            ]
+          },
+          {
+            "type": "string",
+            "pattern": "^x_[a-z0-9_]+$"
+          }
         ]
       }
     },
@@ -73,8 +133,8 @@
       "patternProperties": { "^x_[a-z0-9_]+$": {} },
       "required": ["name", "version"],
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
-        "version": { "type": "string", "minLength": 1 },
+        "name": { "$ref": "common.defs.schema.json#/$defs/nonEmptyTrimmedString" },
+        "version": { "$ref": "common.defs.schema.json#/$defs/nonEmptyTrimmedString" },
         "extraction_version": { "type": ["string", "null"] },
         "build_ref": { "type": ["string", "null"] }
       }

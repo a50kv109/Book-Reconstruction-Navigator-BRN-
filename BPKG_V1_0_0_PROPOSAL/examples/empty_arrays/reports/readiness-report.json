@@ -3,7 +3,7 @@
   "book_id": "book_0123456789abcdef",
   "source_pdf_sha256": "a97534a44dcdeb559e3c2870977fdde75a71e095076bbf4a3d676358634ba1e2",
   "generated_at": "2026-12-29T10:00:00.000Z",
-  "production_readiness": "ready",
+  "production_readiness": "incomplete",
   "metrics": {
     "source_integrity": {
       "source_pdf_included": true,
@@ -20,9 +20,9 @@
       "unknown_pages": 0
     },
     "structural_extraction": {
-      "total_nodes": 1,
+      "total_nodes": 0,
       "headings": 0,
-      "paragraphs": 1,
+      "paragraphs": 0,
       "tables": 0,
       "formulas": 0,
       "figures": 0,
@@ -30,8 +30,8 @@
       "toc_ambiguous_entries": 0
     },
     "anchor_geometry": {
-      "total_anchors": 3,
-      "passed": 3,
+      "total_anchors": 0,
+      "passed": 0,
       "failed": 0,
       "not_checked": 0
     },
@@ -41,7 +41,7 @@
       "dehyphenation_edits": 0
     },
     "human_review": {
-      "not_reviewed": 1,
+      "not_reviewed": 0,
       "confirmed": 0,
       "reconstructed": 0,
       "uncertain": 0,
@@ -53,6 +53,8 @@
       "ocr_candidate_pages": 0
     }
   },
-  "warnings": [],
+  "warnings": [
+    "Из документа не извлечено ни одного структурного блока."
+  ],
   "errors": []
 }

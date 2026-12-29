@@ -1,17 +1,43 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.bpkg.local/v1.0.0/common.defs.schema.json",
-  "title": "BPKG v1.0.0 Common Definitions (PROPOSED)",
-  "description": "PROPOSED / FOR OWNER REVIEW. Shared Draft 2020-12 definitions for unified BPKG v1.0.0. Does not modify frozen BRN M0.2 schemas or ABB live schemas.",
+  "title": "BPKG v1.0.0 Common Definitions (PROPOSED - Correction Round 1)",
+  "description": "PROPOSED / FOR OWNER REVIEW (Correction Round 1). Shared Draft 2020-12 definitions for unified BPKG v1.0.0. Does not modify frozen BRN M0.2 schemas or ABB live schemas.",
   "$defs": {
-    "semver": {
+    "nonEmptyTrimmedString": {
       "type": "string",
-      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "String containing at least one non-whitespace character."
+    },
+    "noForbiddenAggregateScoreKey": {
+      "type": "string",
+      "not": {
+        "pattern": "(?:^|_)(?:overall_percent|overall_score|readiness_percent|total_score|quality_percent)(?:$|_)"
+      },
+      "description": "Hard ban on single weighted readiness score/percent keys (rule A6) at root, nested metrics, and x_* extensions."
+    },
+    "a6SafeValue": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "type": "null" },
+        {
+          "type": "array",
+          "items": { "$ref": "#/$defs/a6SafeValue" }
+        },
+        {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/noForbiddenAggregateScoreKey" },
+          "additionalProperties": { "$ref": "#/$defs/a6SafeValue" }
+        }
+      ]
     },
     "v1SchemaVersion": {
       "type": "string",
       "pattern": "^1\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$",
-      "description": "Compatible v1.x.y contract version. Any MAJOR change (e.g. 2.0.0) must be rejected by v1 consumers."
+      "description": "Compatible v1.x.y internal JSON schema version. Any MAJOR change (e.g. 2.0.0) must be rejected by v1 consumers."
     },
     "rfc3339": {
       "type": "string",
@@ -100,7 +126,7 @@
       "required": ["status", "reviewer", "reviewed_at", "basis_source_id", "note"],
       "properties": {
         "status": { "$ref": "#/$defs/humanVerificationStatus" },
-        "reviewer": { "type": ["string", "null"], "minLength": 1 },
+        "reviewer": { "type": ["string", "null"], "minLength": 1, "pattern": "\\S" },
         "reviewed_at": { "oneOf": [{ "$ref": "#/$defs/rfc3339" }, { "type": "null" }] },
         "basis_source_id": { "oneOf": [{ "$ref": "#/$defs/nodeId" }, { "type": "null" }] },
         "note": { "type": ["string", "null"] }
@@ -120,7 +146,11 @@
         {
           "if": {
             "properties": {
-              "human_verification": { "properties": { "status": { "const": "confirmed" } }, "required": ["status"] }
+              "human_verification": {
+                "type": "object",
+                "properties": { "status": { "const": "confirmed" } },
+                "required": ["status"]
+              }
             },
             "required": ["human_verification"]
           },
@@ -128,8 +158,9 @@
             "properties": {
               "processing_state": { "const": "processed" },
               "human_verification": {
+                "type": "object",
                 "properties": {
-                  "reviewer": { "type": "string", "minLength": 1 },
+                  "reviewer": { "$ref": "#/$defs/nonEmptyTrimmedString" },
                   "reviewed_at": { "$ref": "#/$defs/rfc3339" }
                 }
               }
@@ -139,15 +170,20 @@
         {
           "if": {
             "properties": {
-              "human_verification": { "properties": { "status": { "const": "confirmed_lost" } }, "required": ["status"] }
+              "human_verification": {
+                "type": "object",
+                "properties": { "status": { "const": "confirmed_lost" } },
+                "required": ["status"]
+              }
             },
             "required": ["human_verification"]
           },
           "then": {
             "properties": {
               "human_verification": {
+                "type": "object",
                 "properties": {
-                  "reviewer": { "type": "string", "minLength": 1 },
+                  "reviewer": { "$ref": "#/$defs/nonEmptyTrimmedString" },
                   "reviewed_at": { "$ref": "#/$defs/rfc3339" }
                 }
               }
@@ -211,6 +247,47 @@
       "additionalProperties": false,
       "patternProperties": { "^x_[a-z0-9_]+$": {} },
       "required": ["origin", "has_original_pdf_cover", "source_pdf_page", "asset_path", "affects_book_completeness", "note"],
+      "allOf": [
+        {
+          "if": {
+            "properties": { "origin": { "const": "ORIGINAL_COVER" } },
+            "required": ["origin"]
+          },
+          "then": {
+            "properties": {
+              "has_original_pdf_cover": { "const": true },
+              "source_pdf_page": { "type": "integer", "minimum": 0 },
+              "asset_path": { "$ref": "#/$defs/relativePath" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "origin": { "const": "NO_COVER" } },
+            "required": ["origin"]
+          },
+          "then": {
+            "properties": {
+              "has_original_pdf_cover": { "const": false },
+              "source_pdf_page": { "type": "null" },
+              "asset_path": { "type": "null" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "origin": { "const": "GENERATED_COVER" } },
+            "required": ["origin"]
+          },
+          "then": {
+            "properties": {
+              "has_original_pdf_cover": { "const": false },
+              "source_pdf_page": { "type": "null" },
+              "asset_path": { "$ref": "#/$defs/relativePath" }
+            }
+          }
+        }
+      ],
       "properties": {
         "origin": { "type": "string", "enum": ["ORIGINAL_COVER", "GENERATED_COVER", "NO_COVER"] },
         "has_original_pdf_cover": { "type": "boolean" },
