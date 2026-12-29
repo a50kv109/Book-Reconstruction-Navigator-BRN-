@@ -58,13 +58,18 @@
 | `anchors[].segment_index`, `printed_page_label`, `source_block_id`, `quote_hash_algorithm` | Явно включены в `v1.0.0` | *(в Draft отсутствовали / запрещались `additionalProperties: false`)* | Расширить ABB schema | Нет | Опц. | **Критический** |
 | **`status` (`StatusEnvelope`)** | `processing_state` (`snake_case`) + `auto_check` (`geometry`, `encoding_warning`, `classification_source`, `notes`, опц. `checked_at`) + `human_verification` (`status`, `reviewer`, `reviewed_at`, `basis_source_id`, `note`) | Draft использовал `UPPERCASE` + `reliability_status` (вычисляется из `processing_state` + `human_verification.status`!) | `DERIVE` `reliability_status` в адаптере ABB | Нет (строже и проще) | Обяз. | **Критический** |
 
-*Примечание по вычислению `reliability_status` в ABB:* проверяется сверху вниз:
-1. `human.status === 'confirmed'` → `CHECKED`;
-2. `human.status === 'confirmed_lost'` → `LOST`;
-3. `human.status === 'reconstructed'` → `RECONSTRUCTED`;
-4. `human.status === 'rejected'` → `REJECTED` (или `UNCERTAIN` с флагом `exclude_from_default_reading: true`, если в UI ABB ещё нет отдельного бейджа `REJECTED`);
-5. `human.status === 'uncertain' || processing_state === 'ocr_required' || processing_state === 'partial' || processing_state === 'failed' || processing_state === 'not_processed'` → `UNCERTAIN`;
-6. иначе (`processing_state === 'processed'` и `human.status === 'not_reviewed'`) → `RECOGNIZED`.
+*Спецификация отображения `human_verification.status` и вычисления `reliability_status` в ABB (код ABB не изменялся):*
+
+| Вход (`human_verification.status` / `processing_state`) | Статус ABB (`reliability_status`) | Смысл и визуальное представление | Включать в чтение по умолчанию |
+| :--- | :---: | :--- | :---: |
+| `confirmed` (только при `processing_state: processed` + не-пробельный `reviewer` + `reviewed_at`) | **`CONFIRMED`** *(в Draft rev. 2: `CHECKED`)* | Проверено и подтверждено человеком; отдельный спокойный индикатор подтверждения | Да |
+| `rejected` | **`REJECTED`** *(**запрещено подменять на `UNCERTAIN`!**)* | Проверено человеком и **отклонено** (ошибочное извлечение/артефакт/неверный блок); отдельный контрастный бейдж «Отклонено», доступен через фильтр/историю, скрывается из чистового чтения | **Нет** |
+| `confirmed_lost` (не-пробельный `reviewer` + `reviewed_at`) | **`LOST`** | Подтверждённая человеком утрата фрагмента в оригинальном материале; явная карточка «Утрачено» | Да (как честный маркер пропуска) |
+| `reconstructed` | **`RECONSTRUCTED`** | Восстановленный человеком фрагмент (непрямая цитата из PDF); отдельная метка реконструкции | Да (с пометкой источника) |
+| `uncertain` **или** `processing_state ∈ {ocr_required, partial, failed, not_processed}` | **`UNCERTAIN`** | Неясный или технически не завершённый результат (человеком не подтверждён и не отклонён); предупредительный индикатор | Да (с предупреждением) |
+| `not_reviewed` и `processing_state === processed` | **`NOT_REVIEWED`** *(машинный слой: `RECOGNIZED`)* | Автоматическое извлечение, **проверка человеком не проводилась**; нейтральный бейдж без ложного «проверено» | Да |
+
+Приоритет оценки (сверху вниз): `confirmed` → `rejected` → `confirmed_lost` → `reconstructed` → `uncertain` / незавершённый `processing_state` → `not_reviewed`.
 
 ## 3. `navigation/page-map.json`
 

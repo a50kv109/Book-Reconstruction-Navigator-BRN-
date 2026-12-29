@@ -1,7 +1,8 @@
 # Отчёт об исправлении `BPKG v1.0.0 — CORRECTION ROUND 1`
 
-> **Статус:** **`CORRECTION PASS`**  
-> **Область изменений:** исключительно каталог `BPKG_V1_0_0_PROPOSAL/` (`schemas/`, `examples/`, верхнеуровневые спецификации, новый каталог `CORRECTION_ROUND_1/`).  
+> **Статус:** **`CORRECTION PASS WITH WARNINGS`**  
+> **Причина предупреждений (некритичны для самих JSON-схем, но открыты до боевого релиза):** (1) бинарник `book_5a1235f128f9df15.production_lite_minimal.bpkg` (248 стр.) отсутствует в контейнере и **не** проверялся напрямую; (2) в текущем нетронутом `src/lib/bpkg/searchIndexBuilder.ts` подтверждены дефект украинского ASCII-апострофа `'` и чувствительность `LIKE`-фолбэка к регистру кириллицы (`пам'ять` против `Пам'ять` → `MISS`).  
+> **Область изменений:** исключительно каталог `BPKG_V1_0_0_PROPOSAL/` (`schemas/`, `examples/`, верхнеуровневые спецификации, `CORRECTION_ROUND_1/`).  
 > **Неприкосновенность:** рабочий код BRN, ABB, `searchIndexBuilder.ts`, `productionExporter.ts`, замороженные схемы M0.2 и предыдущие отчёты `AUDIT/` **не изменялись**.
 
 ---
@@ -27,13 +28,13 @@
 | **AUD-07** | `diagnostics.missing_page_gaps[]` отклонял `x_*` | Добавлен `patternProperties: { "^x_[a-z0-9_]+$": { "$ref": ".../a6SafeValue" } }`; все 7 групп `metrics` строго типизированы с поддержкой `x_*` | `schemas/readiness-report.schema.json`, `BPKG_V1_0_0_COMPATIBILITY_POLICY.md` | **Закрыт** |
 | **AUD-08** | Рассинхрон метрик в `full_valid/` и `empty_arrays/` | `full_valid`: `total_nodes: 4`, `tables/formulas/figures/toc_entries: 1`, `total_anchors/passed: 6`, `not_reviewed: 4`. `empty_arrays`: `production_readiness: "incomplete"`, все счётчики блоков/якорей `0`, предупреждение о 0 блоков | `examples/full_valid/reports/readiness-report.json`, `examples/empty_arrays/reports/readiness-report.json`, `examples/empty_arrays/package-meta.json` | **Закрыт** |
 | **AUD-09** | Неиспользуемый `$defs/semver` и мелкие неточности в доках | `$defs/semver` удалён; исправлены описания `missing_required.book-source.json` (3 поля) и `sources.schema.json` `contains` | `schemas/common.defs.schema.json`, `VALIDATION_REPORT.md`, `BPKG_V1_0_0_CONTRACT_PROPOSAL.md` | **Закрыт** |
-| **AUD-10** | Неполная формула `reliability_status` | Дополнены правила для `rejected`, `failed` и `not_processed` | `BPKG_V1_0_0_FIELD_MAPPING.md` | **Закрыт** |
+| **AUD-10** | Неполная формула `reliability_status` и неоднозначность отображения `rejected` в ABB | Дополнены правила для `rejected`, `failed`, `not_processed`; зафиксирована 6-статусная таблица отображения `human_verification.status` в ABB (`REJECTED` выделен как отдельный визуальный статус и **не** сливается с `UNCERTAIN`) | `BPKG_V1_0_0_FIELD_MAPPING.md` §2 | **Закрыт** |
 
 ---
 
 ## 3. Проверка сохранности полей BRN
 
-Ни одно полезное поле BRN не удалено: сохранены `raw_text`, `normalized_text`, `raw_text_hash`, `page_index`, **`printed_page_label`** (фактическое имя поля в BRN и схемах; не `print_page_label`), nullable `media_box` и `crop_box`, `section_title`, `table_summary`/`formula_summary`/`figure_summary`, `corrupted_text_layer`, `toc_navigation`, достоверный `StatusEnvelope`. Координаты, OCR-результаты, подтверждения человека и метаданные **не выдумывались**.
+Ни одно полезное поле BRN не удалено: сохранены `raw_text`, `normalized_text`, `raw_text_hash`, `page_index`, **`printed_page_label`** (подтверждено по коду BRN и схемам: **`80` вхождений** против **`0`** у `print_page_label`), nullable `media_box` и `crop_box`, `section_title`, `table_summary`/`formula_summary`/`figure_summary`, `corrupted_text_layer`, `toc_navigation`, достоверный `StatusEnvelope`. Координаты, OCR-результаты, подтверждения человека и метаданные **не выдумывались**.
 
 ---
 
@@ -44,6 +45,7 @@
 - Отрицательные примеры: **`7/7 REJECTED`** (+ `bad_checksum.package-integrity.json` как контейнерная фикстура)
 - Целевые пробы (`A6`, `x_*`, словари, `if/then`, `StatusEnvelope`): **`35/35 PASS`**
 - Реальный `book_15d6c47d88431813` (после 4-правильной трансформации, **`strict: true`**): **`6/6 PASS (0 errors)`**
-- `search.db` FTS5 (базовый ретест без изменения кода BRN): подтверждены `ru` `ё`/`е` и `uk` `і`/`ї`/`є`/`ґ`/`’`/`ʼ`; честно зафиксирован открытый баг ASCII-апострофа `'` (см. `SEARCH_DB_RETEST_REPORT.md`).
+- `search.db` FTS5 `v1.2.0` (полная матрица из **25 проверок**, без изменения кода BRN): `nodeSyncOk = true` (все возвращённые `node_id` существуют в индексе), `running_header` исключён, `ru` `ё`/`е`, `uk` `і`/`ї`/`є`/`ґ`/`’`/`ʼ`, дефисы/переносы, BM25 и прямой точный фразовый поиск SQLite FTS5 (`"второй закон"` vs `"закон второй"`) пройдены; **честно зафиксированы 3 открытых ограничения** — `об'єкт` идёт через `LIKE_FALLBACK` (из-за удаления ASCII `'` в `searchIndexBuilder.ts`), **`пам'ять` против `Пам'ять` → `MISS`** (регистрозависимый `LIKE` для кириллицы в SQLite), **`м'який` против `м’який` → `MISS`** (см. `SEARCH_DB_RETEST_REPORT.md`).
+- **Не проверялось напрямую:** бинарный архив `book_5a1235f128f9df15.production_lite_minimal.bpkg` (248 стр.) отсутствует в данном контейнере; необходима локальная проверка владельцем до боевого утверждения.
 
-**Итоговый статус: `CORRECTION PASS`** (по критерию раздела 8 задания: все 7 схем проходят `Ajv2020 strict: true`, все положительные и отрицательные примеры ведут себя ожидаемо, межполевые противоречия устранены). Оставшиеся внешние задачи перечислены в `REMAINING_ISSUES.md`.
+**Итоговый статус: `CORRECTION PASS WITH WARNINGS`** (все 7 схем Draft 2020-12 проходят `Ajv2020({ strict: true })`, 30/30 положительных и 7/7 отрицательных примеров, 35/35 целевых проб и реальный 24-страничный `book_15d6c47d88431813` после 4-правильной трансформации проходят с 0 ошибок; предупреждения относятся исключительно к отсутствующему 248-страничному бинарнику и непатченному `src/lib/bpkg/searchIndexBuilder.ts`, перечислены в `REMAINING_ISSUES.md`).
