@@ -38,6 +38,7 @@ export const DEFAULT_RECONSTRUCTION_DISCLAIMER =
   'Единственным первичным источником истины остаётся встроенный файл source.pdf.';
 
 export interface ProductionPassportOverrides {
+  subtitle?: string | null;
   publisher?: string | null;
   year?: number | null;
   edition?: string | null;
@@ -602,6 +603,7 @@ export function buildProductionLiteLayer(input: BuildProductionLiteInput): Produ
     book_id: extraction.book_id,
     bibliography: {
       title: readerDoc.title?.trim() || extraction.source_file_name || null,
+      ...(passportOverrides?.subtitle !== undefined ? { subtitle: passportOverrides.subtitle } : {}),
       authors: [...readerDoc.authors],
       publisher: passportOverrides?.publisher ?? null,
       year: passportOverrides?.year ?? null,

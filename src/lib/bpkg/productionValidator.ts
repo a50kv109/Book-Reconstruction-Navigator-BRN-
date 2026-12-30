@@ -458,13 +458,30 @@ export function validateProductionBookPackage(
     }
     if (!isRecord(passportRaw.bibliography)) {
       pushErr('PROD_PASSPORT_BIBLIOGRAPHY', 'В passport/metadata.json отсутствует объект bibliography.', 'passport/metadata.json');
+    } else if (
+      passportRaw.bibliography.subtitle !== undefined &&
+      passportRaw.bibliography.subtitle !== null &&
+      typeof passportRaw.bibliography.subtitle !== 'string'
+    ) {
+      pushErr(
+        'PROD_PASSPORT_SUBTITLE_INVALID',
+        'passport.bibliography.subtitle должен быть строкой или null.',
+        'passport/metadata.json',
+      );
     }
     if (!isRecord(passportRaw.classification)) {
       pushErr('PROD_PASSPORT_CLASSIFICATION', 'В passport/metadata.json отсутствует объект classification.', 'passport/metadata.json');
     } else {
-      for (const key of ['publication_types', 'subject_domains', 'bibliographic_classifications']) {
-        if (!Array.isArray(passportRaw.classification[key])) {
+      for (const key of ['publication_types', 'subject_domains', 'topics', 'bibliographic_classifications']) {
+        const value = passportRaw.classification[key];
+        if (!Array.isArray(value)) {
           pushErr('PROD_PASSPORT_CLASS_LEVEL', `passport.classification.${key} должен быть массивом.`, 'passport/metadata.json');
+        } else if (key !== 'bibliographic_classifications' && value.some((item) => typeof item !== 'string')) {
+          pushErr(
+            'PROD_PASSPORT_CLASS_ITEM_INVALID',
+            `Все элементы passport.classification.${key} должны быть строками.`,
+            'passport/metadata.json',
+          );
         }
       }
     }

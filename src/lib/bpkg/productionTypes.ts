@@ -367,6 +367,7 @@ export interface PassportMetadataDocument {
   book_id: string;
   bibliography: {
     title: string | null;
+    subtitle?: string | null;
     authors: string[];
     publisher: string | null;
     year: number | null;

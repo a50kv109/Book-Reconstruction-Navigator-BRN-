@@ -52,6 +52,7 @@ import {
   flattenTocEntries,
   resolveTocNavigationTarget,
 } from '../lib/reader/tocNavigation';
+import { buildBpkgBuildRequestBody } from '../lib/bpkg/buildRequest';
 import { ReaderTocPanel } from './ReaderTocPanel';
 import { ReaderStylePanel } from './ReaderStylePanel';
 
@@ -927,6 +928,13 @@ export function DualReaderView({ requestedBookId, onOpenStructure }: DualReaderV
     try {
       const res = await fetch(`/api/bpkg/build/${encodeURIComponent(readerDoc.book_id)}`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          buildBpkgBuildRequestBody({
+            includeSearchDb: true,
+            allowWorking: false,
+          }),
+        ),
       });
       const data = (await res.json().catch(() => ({}))) as {
         package?: BpkgBuildSummary;

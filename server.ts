@@ -45,6 +45,7 @@ import {
   querySearchDatabase,
 } from './src/lib/bpkg/searchIndexBuilder.ts';
 import { buildBookPackageArchive } from './src/lib/bpkg/bpkgBuilder.ts';
+import { parseBpkgBuildRequestOptions } from './src/lib/bpkg/buildRequest.ts';
 import { rebuildExtractionFromPackageSource } from './src/lib/bpkg/readerRecovery.ts';
 import { buildProgressiveReconstructionReport, type ProgressiveReconstructionReport } from './src/lib/reconstruction/reconstructionReport.ts';
 import {
@@ -1288,12 +1289,15 @@ async function startServer() {
       }
       const sourcePdfBuffer = fs.readFileSync(sourcePdfPath);
       const assetsDir = path.resolve(EXTRACTIONS_DIR, bookId, 'assets');
-      const includeSearchDb =
-        req.body?.includeSearchDb === false || req.query.includeSearchDb === 'false'
-          ? false
-          : true;
-      const allowWorking =
-        req.body?.allowWorking === true || req.query.allowWorking === 'true';
+      const parsedBuildOptions = parseBpkgBuildRequestOptions(
+        req.body,
+        req.query as Record<string, unknown>,
+      );
+      if (!parsedBuildOptions.ok) {
+        res.status(400).json({ error: parsedBuildOptions.error, code: parsedBuildOptions.code });
+        return;
+      }
+      const { includeSearchDb, allowWorking } = parsedBuildOptions.value;
       const { archiveBuffer, summary } = buildBookPackageArchive({
         extraction: artifacts.extraction,
         readerDoc: artifacts.readerDoc,
