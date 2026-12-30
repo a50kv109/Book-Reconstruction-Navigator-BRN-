@@ -1273,6 +1273,15 @@ async function startServer() {
       res.status(400).json({ error: 'Некорректный идентификатор book_id.' });
       return;
     }
+    const parsedBuildOptions = parseBpkgBuildRequestOptions(
+      req.body,
+      req.query as Record<string, unknown>,
+    );
+    if (!parsedBuildOptions.ok) {
+      res.status(400).json({ error: parsedBuildOptions.error, code: parsedBuildOptions.code });
+      return;
+    }
+    const { includeSearchDb, allowWorking } = parsedBuildOptions.value;
     try {
       ensureM12Dirs();
       const artifacts = await getOrBuildReaderArtifacts(bookId);
@@ -1289,15 +1298,6 @@ async function startServer() {
       }
       const sourcePdfBuffer = fs.readFileSync(sourcePdfPath);
       const assetsDir = path.resolve(EXTRACTIONS_DIR, bookId, 'assets');
-      const parsedBuildOptions = parseBpkgBuildRequestOptions(
-        req.body,
-        req.query as Record<string, unknown>,
-      );
-      if (!parsedBuildOptions.ok) {
-        res.status(400).json({ error: parsedBuildOptions.error, code: parsedBuildOptions.code });
-        return;
-      }
-      const { includeSearchDb, allowWorking } = parsedBuildOptions.value;
       const { archiveBuffer, summary } = buildBookPackageArchive({
         extraction: artifacts.extraction,
         readerDoc: artifacts.readerDoc,

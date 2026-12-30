@@ -18,6 +18,8 @@ export const DEFAULT_BPKG_BUILD_OPTIONS: Readonly<BpkgBuildRequestOptions> = {
   allowWorking: false,
 };
 
+const ALLOWED_BUILD_OPTION_KEYS = new Set<string>(['includeSearchDb', 'allowWorking']);
+
 const FORBIDDEN_UNTRUSTED_BUILD_KEYS = [
   'passportOverrides',
   'passport_overrides',
@@ -27,6 +29,8 @@ const FORBIDDEN_UNTRUSTED_BUILD_KEYS = [
   'reviewed_at',
   'confirmed',
 ] as const;
+
+const FORBIDDEN_UNTRUSTED_KEY_SET = new Set<string>(FORBIDDEN_UNTRUSTED_BUILD_KEYS);
 
 export function buildBpkgBuildRequestBody(
   overrides: Partial<BpkgBuildRequestOptions> = {},
@@ -45,7 +49,11 @@ export function buildBpkgBuildRequestBody(
 
 export type ParseBpkgBuildOptionsResult =
   | { ok: true; value: BpkgBuildRequestOptions }
-  | { ok: false; code: 'INVALID_BUILD_OPTION' | 'UNTRUSTED_PASSPORT_OVERRIDE'; error: string };
+  | {
+      ok: false;
+      code: 'INVALID_BUILD_OPTION' | 'UNKNOWN_BUILD_OPTION' | 'UNTRUSTED_PASSPORT_OVERRIDE';
+      error: string;
+    };
 
 function parseQueryBoolean(raw: unknown): boolean | undefined | 'invalid' {
   if (raw === undefined || raw === null || raw === '') return undefined;
@@ -58,17 +66,30 @@ export function parseBpkgBuildRequestOptions(
   body: unknown,
   query: Record<string, unknown> = {},
 ): ParseBpkgBuildOptionsResult {
-  const bodyObj =
-    body && typeof body === 'object' && !Array.isArray(body)
-      ? (body as Record<string, unknown>)
-      : {};
+  if (body !== undefined && (body === null || typeof body !== 'object' || Array.isArray(body))) {
+    return {
+      ok: false,
+      code: 'INVALID_BUILD_OPTION',
+      error: 'Тело запроса должно быть JSON-объектом.',
+    };
+  }
 
-  for (const forbiddenKey of FORBIDDEN_UNTRUSTED_BUILD_KEYS) {
-    if (forbiddenKey in bodyObj && bodyObj[forbiddenKey] !== undefined) {
+  const bodyObj: Record<string, unknown> =
+    body === undefined ? {} : (body as Record<string, unknown>);
+
+  for (const key of Object.keys(bodyObj)) {
+    if (FORBIDDEN_UNTRUSTED_KEY_SET.has(key) && bodyObj[key] !== undefined) {
       return {
         ok: false,
         code: 'UNTRUSTED_PASSPORT_OVERRIDE',
-        error: `Поле "${forbiddenKey}" нельзя передавать напрямую в /api/bpkg/build: данные паспорта и ручной проверки должны читаться из серверного хранилища.`,
+        error: `Поле "${key}" нельзя передавать напрямую в /api/bpkg/build: данные паспорта и ручной проверки должны читаться из серверного хранилища.`,
+      };
+    }
+    if (!ALLOWED_BUILD_OPTION_KEYS.has(key)) {
+      return {
+        ok: false,
+        code: 'UNKNOWN_BUILD_OPTION',
+        error: `Неизвестное поле тела запроса "${key}". Разрешены только: includeSearchDb, allowWorking.`,
       };
     }
   }

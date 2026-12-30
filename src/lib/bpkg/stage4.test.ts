@@ -176,14 +176,39 @@ test('Stage 4: buildRequest helper & strict parser preserve valid flags and reje
     value: { includeSearchDb: true, allowWorking: false },
   });
 
+  // Non-object request bodies rejected explicitly (array, null, string, number, boolean)
+  for (const badBody of [[], ['includeSearchDb'], null, 'invalid', 123, true]) {
+    const res = parseBpkgBuildRequestOptions(badBody);
+    assert.equal(res.ok, false, `Expected rejection for non-object body: ${JSON.stringify(badBody)}`);
+    if (!res.ok) assert.equal(res.code, 'INVALID_BUILD_OPTION');
+  }
+
+  // Unknown fields rejected explicitly (prevent silent typo swallowing)
+  for (const unknownBody of [{ includeSearchDbTypo: false }, { includeSearchDb: false, extra: 1 }]) {
+    const res = parseBpkgBuildRequestOptions(unknownBody);
+    assert.equal(res.ok, false, `Expected rejection for unknown field body: ${JSON.stringify(unknownBody)}`);
+    if (!res.ok) assert.equal(res.code, 'UNKNOWN_BUILD_OPTION');
+  }
+
   // Invalid boolean types rejected explicitly
-  const badBodyType = parseBpkgBuildRequestOptions({ includeSearchDb: 'no' });
-  assert.equal(badBodyType.ok, false);
-  if (!badBodyType.ok) assert.equal(badBodyType.code, 'INVALID_BUILD_OPTION');
+  for (const badTyped of [
+    { includeSearchDb: 'no' },
+    { includeSearchDb: null },
+    { allowWorking: 1 },
+    { allowWorking: {} },
+  ]) {
+    const res = parseBpkgBuildRequestOptions(badTyped);
+    assert.equal(res.ok, false, `Expected rejection for bad type: ${JSON.stringify(badTyped)}`);
+    if (!res.ok) assert.equal(res.code, 'INVALID_BUILD_OPTION');
+  }
 
   const badQueryType = parseBpkgBuildRequestOptions({}, { allowWorking: 'yes' });
   assert.equal(badQueryType.ok, false);
   if (!badQueryType.ok) assert.equal(badQueryType.code, 'INVALID_BUILD_OPTION');
+
+  const badQuerySearch = parseBpkgBuildRequestOptions({}, { includeSearchDb: '1' });
+  assert.equal(badQuerySearch.ok, false);
+  if (!badQuerySearch.ok) assert.equal(badQuerySearch.code, 'INVALID_BUILD_OPTION');
 
   // Untrusted client passport / verification overrides rejected explicitly (S3-B-06 / A2 / D-05)
   for (const key of ['passportOverrides', 'human_review', 'reviewer', 'confirmed']) {
